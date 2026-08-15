@@ -5,15 +5,22 @@ import { Chessboard } from "react-chessboard";
 import type { PieceDropHandlerArgs, PieceHandlerArgs } from "react-chessboard";
 import type { Board, FairyStockfish } from "ffish-es6";
 import { loadFfish } from "@/lib/ffish-client";
+import { Engine } from "@/lib/engine-client";
 import { boardPieces } from "@/components/spartan-pieces";
 
 const VARIANT = "spartan";
+const BOT_MOVETIME_MS = 1000;
+
+type PlayerColor = "white" | "black";
 
 export default function Home() {
   const ffishRef = useRef<FairyStockfish | null>(null);
   const boardRef = useRef<Board | null>(null);
+  const engineRef = useRef<Engine | null>(null);
   const [fen, setFen] = useState<string | null>(null);
   const [status, setStatus] = useState("Loading engine...");
+  const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
+  const [botThinking, setBotThinking] = useState(false);
 
   const refreshStatus = useCallback((board: Board) => {
     if (board.isGameOver()) {
@@ -35,15 +42,38 @@ export default function Home() {
       setFen(board.fen());
       refreshStatus(board);
     });
+    engineRef.current = new Engine();
     return () => {
       cancelled = true;
+      engineRef.current?.terminate();
     };
   }, [refreshStatus]);
+
+  const triggerBotMove = useCallback(
+    async (board: Board, color: PlayerColor) => {
+      const engine = engineRef.current;
+      if (!engine || board.isGameOver()) return;
+      const botIsWhite = color === "black";
+      if (board.turn() !== botIsWhite) return;
+
+      setBotThinking(true);
+      try {
+        const move = await engine.bestMove(board.fen(), { skillLevel: 20, movetimeMs: BOT_MOVETIME_MS });
+        if (boardRef.current !== board || board.isGameOver()) return;
+        board.push(move);
+        setFen(board.fen());
+        refreshStatus(board);
+      } finally {
+        setBotThinking(false);
+      }
+    },
+    [refreshStatus],
+  );
 
   const handleDrop = useCallback(
     ({ sourceSquare, targetSquare }: PieceDropHandlerArgs) => {
       const board = boardRef.current;
-      if (!board || !targetSquare || board.isGameOver()) return false;
+      if (!board || !targetSquare || !playerColor || board.isGameOver() || botThinking) return false;
 
       const prefix = `${sourceSquare}${targetSquare}`;
       const candidates = board
@@ -57,19 +87,39 @@ export default function Home() {
       board.push(move);
       setFen(board.fen());
       refreshStatus(board);
+      void triggerBotMove(board, playerColor);
       return true;
     },
-    [refreshStatus],
+    [refreshStatus, triggerBotMove, playerColor, botThinking],
   );
 
-  const canDragPiece = useCallback(({ piece }: PieceHandlerArgs) => {
-    const board = boardRef.current;
-    if (!board || board.isGameOver()) return false;
-    const isWhitePiece = piece.pieceType.startsWith("w");
-    return board.turn() === isWhitePiece;
-  }, []);
+  const canDragPiece = useCallback(
+    ({ piece }: PieceHandlerArgs) => {
+      const board = boardRef.current;
+      if (!board || !playerColor || board.isGameOver() || botThinking) return false;
+      const isWhitePiece = piece.pieceType.startsWith("w");
+      const isPlayerPiece = (playerColor === "white") === isWhitePiece;
+      return board.turn() === isWhitePiece && isPlayerPiece;
+    },
+    [playerColor, botThinking],
+  );
+
+  const startGame = useCallback(
+    (color: PlayerColor) => {
+      const board = boardRef.current;
+      if (!board) return;
+      board.reset();
+      setFen(board.fen());
+      refreshStatus(board);
+      setPlayerColor(color);
+      void triggerBotMove(board, color);
+    },
+    [refreshStatus, triggerBotMove],
+  );
 
   const handleReset = useCallback(() => {
+    setPlayerColor(null);
+    setBotThinking(false);
     const board = boardRef.current;
     if (!board) return;
     board.reset();
@@ -80,7 +130,9 @@ export default function Home() {
   return (
     <div className="flex flex-1 flex-col items-center gap-4 bg-zinc-50 px-4 py-10 dark:bg-black">
       <h1 className="text-2xl font-semibold tracking-tight">Spartan Chess</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{status}</p>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        {playerColor ? (botThinking ? "Bot is thinking…" : status) : status}
+      </p>
       <div className="w-full max-w-[560px]">
         {fen ? (
           <Chessboard
@@ -89,7 +141,7 @@ export default function Home() {
               pieces: boardPieces,
               onPieceDrop: handleDrop,
               canDragPiece,
-              boardOrientation: "white",
+              boardOrientation: playerColor ?? "white",
             }}
           />
         ) : (
@@ -98,13 +150,32 @@ export default function Home() {
           </div>
         )}
       </div>
-      <button
-        type="button"
-        onClick={handleReset}
-        className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
-      >
-        New game
-      </button>
+      {fen && !playerColor ? (
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => startGame("white")}
+            className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+          >
+            Play as White (Persians)
+          </button>
+          <button
+            type="button"
+            onClick={() => startGame("black")}
+            className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+          >
+            Play as Black (Spartans)
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleReset}
+          className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+        >
+          New game
+        </button>
+      )}
     </div>
   );
 }

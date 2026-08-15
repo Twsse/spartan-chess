@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored/hand-written static engine assets served as-is from public/,
+    // not part of the app's TypeScript source.
+    "public/engine/**",
   ]),
 ]);
 
