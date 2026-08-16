@@ -5,13 +5,18 @@ import { Chessboard } from "react-chessboard";
 import type { PieceDropHandlerArgs, PieceHandlerArgs } from "react-chessboard";
 import type { Board, FairyStockfish } from "ffish-es6";
 import { loadFfish } from "@/lib/ffish-client";
-import { Engine } from "@/lib/engine-client";
+import { DIFFICULTY_PRESETS, Engine, type DifficultyLevel } from "@/lib/engine-client";
 import { boardPieces } from "@/components/spartan-pieces";
 
 const VARIANT = "spartan";
-const BOT_MOVETIME_MS = 1000;
 
 type PlayerColor = "white" | "black";
+
+const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
 
 export default function Home() {
   const ffishRef = useRef<FairyStockfish | null>(null);
@@ -21,6 +26,7 @@ export default function Home() {
   const [status, setStatus] = useState("Loading engine...");
   const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
   const [botThinking, setBotThinking] = useState(false);
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
 
   const refreshStatus = useCallback((board: Board) => {
     if (board.isGameOver()) {
@@ -58,7 +64,7 @@ export default function Home() {
 
       setBotThinking(true);
       try {
-        const move = await engine.bestMove(board.fen(), { skillLevel: 20, movetimeMs: BOT_MOVETIME_MS });
+        const move = await engine.bestMove(board.fen(), DIFFICULTY_PRESETS[difficulty]);
         if (boardRef.current !== board || board.isGameOver()) return;
         board.push(move);
         setFen(board.fen());
@@ -67,7 +73,7 @@ export default function Home() {
         setBotThinking(false);
       }
     },
-    [refreshStatus],
+    [refreshStatus, difficulty],
   );
 
   const handleDrop = useCallback(
@@ -151,21 +157,40 @@ export default function Home() {
         )}
       </div>
       {fen && !playerColor ? (
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => startGame("white")}
-            className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
-          >
-            Play as White (Persians)
-          </button>
-          <button
-            type="button"
-            onClick={() => startGame("black")}
-            className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
-          >
-            Play as Black (Spartans)
-          </button>
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex gap-2">
+            {(Object.keys(DIFFICULTY_LABELS) as DifficultyLevel[]).map((level) => (
+              <button
+                key={level}
+                type="button"
+                onClick={() => setDifficulty(level)}
+                aria-pressed={difficulty === level}
+                className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                  difficulty === level
+                    ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
+                    : "border-black/[.08] hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+                }`}
+              >
+                {DIFFICULTY_LABELS[level]}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => startGame("white")}
+              className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+            >
+              Play as White (Persians)
+            </button>
+            <button
+              type="button"
+              onClick={() => startGame("black")}
+              className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+            >
+              Play as Black (Spartans)
+            </button>
+          </div>
         </div>
       ) : (
         <button

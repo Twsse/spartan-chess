@@ -11,6 +11,15 @@ export type EngineDifficulty = {
   movetimeMs: number;
 };
 
+export type DifficultyLevel = "easy" | "medium" | "hard";
+
+/** Preset difficulty/strength mappings, selectable before a game starts. */
+export const DIFFICULTY_PRESETS: Record<DifficultyLevel, EngineDifficulty> = {
+  easy: { elo: 1320, movetimeMs: 500 },
+  medium: { elo: 1800, movetimeMs: 1000 },
+  hard: { skillLevel: 20, movetimeMs: 1500 },
+};
+
 /**
  * Wraps the dedicated Worker (public/engine/uci-worker.js) that hosts the
  * pthread-based fairy-stockfish-nnue.wasm engine, exposing a promise-based
