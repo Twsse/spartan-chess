@@ -18,6 +18,21 @@ const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   hard: "Hard",
 };
 
+/** Best-effort human-readable reason for game end; ffish-es6 doesn't expose Termination via Board. */
+function describeGameOver(board: Board): string {
+  const result = board.result();
+  const winner =
+    result === "1-0" ? "White (Persians) win" : result === "0-1" ? "Black (Spartans) win" : "Draw";
+
+  if (board.numberLegalMoves() === 0) {
+    return board.isCheck() ? `Checkmate — ${winner}` : `Stalemate — ${winner}`;
+  }
+  if (board.isInsufficientMaterial()) {
+    return `Insufficient material — ${winner}`;
+  }
+  return `Game over — ${winner}`;
+}
+
 export default function Home() {
   const ffishRef = useRef<FairyStockfish | null>(null);
   const boardRef = useRef<Board | null>(null);
@@ -27,15 +42,27 @@ export default function Home() {
   const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
   const [botThinking, setBotThinking] = useState(false);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
+  const [moves, setMoves] = useState<string[]>([]);
+  const [gameOverText, setGameOverText] = useState<string | null>(null);
 
   const refreshStatus = useCallback((board: Board) => {
     if (board.isGameOver()) {
-      setStatus(`Game over — ${board.result()}`);
-    } else if (board.isCheck()) {
-      setStatus(`${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move — check!`);
+      const reason = describeGameOver(board);
+      setGameOverText(reason);
+      setStatus(reason);
     } else {
-      setStatus(`${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move`);
+      setGameOverText(null);
+      setStatus(
+        board.isCheck()
+          ? `${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move — check!`
+          : `${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move`,
+      );
     }
+  }, []);
+
+  const recordMove = useCallback((board: Board, uciMove: string) => {
+    const san = board.sanMove(uciMove);
+    setMoves((prev) => [...prev, san]);
   }, []);
 
   useEffect(() => {
@@ -66,6 +93,7 @@ export default function Home() {
       try {
         const move = await engine.bestMove(board.fen(), DIFFICULTY_PRESETS[difficulty]);
         if (boardRef.current !== board || board.isGameOver()) return;
+        recordMove(board, move);
         board.push(move);
         setFen(board.fen());
         refreshStatus(board);
@@ -73,7 +101,7 @@ export default function Home() {
         setBotThinking(false);
       }
     },
-    [refreshStatus, difficulty],
+    [refreshStatus, recordMove, difficulty],
   );
 
   const handleDrop = useCallback(
@@ -90,13 +118,14 @@ export default function Home() {
 
       // Multiple candidates only happens on promotion; default to queen.
       const move = candidates.find((m) => m.endsWith("q")) ?? candidates[0];
+      recordMove(board, move);
       board.push(move);
       setFen(board.fen());
       refreshStatus(board);
       void triggerBotMove(board, playerColor);
       return true;
     },
-    [refreshStatus, triggerBotMove, playerColor, botThinking],
+    [refreshStatus, recordMove, triggerBotMove, playerColor, botThinking],
   );
 
   const canDragPiece = useCallback(
@@ -110,28 +139,37 @@ export default function Home() {
     [playerColor, botThinking],
   );
 
+  const resetEngine = useCallback(() => {
+    engineRef.current?.terminate();
+    engineRef.current = new Engine();
+  }, []);
+
   const startGame = useCallback(
     (color: PlayerColor) => {
       const board = boardRef.current;
       if (!board) return;
+      resetEngine();
       board.reset();
       setFen(board.fen());
+      setMoves([]);
       refreshStatus(board);
       setPlayerColor(color);
       void triggerBotMove(board, color);
     },
-    [refreshStatus, triggerBotMove],
+    [refreshStatus, resetEngine, triggerBotMove],
   );
 
   const handleReset = useCallback(() => {
     setPlayerColor(null);
     setBotThinking(false);
+    setMoves([]);
+    resetEngine();
     const board = boardRef.current;
     if (!board) return;
     board.reset();
     setFen(board.fen());
     refreshStatus(board);
-  }, [refreshStatus]);
+  }, [refreshStatus, resetEngine]);
 
   return (
     <div className="flex flex-1 flex-col items-center gap-4 bg-zinc-50 px-4 py-10 dark:bg-black">
@@ -139,22 +177,47 @@ export default function Home() {
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         {playerColor ? (botThinking ? "Bot is thinking…" : status) : status}
       </p>
-      <div className="w-full max-w-[560px]">
-        {fen ? (
-          <Chessboard
-            options={{
-              position: fen,
-              pieces: boardPieces,
-              onPieceDrop: handleDrop,
-              canDragPiece,
-              boardOrientation: playerColor ?? "white",
-            }}
-          />
-        ) : (
-          <div className="flex aspect-square w-full items-center justify-center text-zinc-500">
-            Loading engine…
+      {gameOverText ? (
+        <div className="rounded-lg border border-black/[.08] bg-white px-5 py-3 text-center text-base font-semibold shadow-sm dark:border-white/[.145] dark:bg-zinc-900">
+          {gameOverText}
+        </div>
+      ) : null}
+      <div className="flex w-full max-w-[720px] flex-col gap-4 sm:flex-row sm:items-start sm:justify-center">
+        <div className="w-full max-w-[560px]">
+          {fen ? (
+            <Chessboard
+              options={{
+                position: fen,
+                pieces: boardPieces,
+                onPieceDrop: handleDrop,
+                canDragPiece,
+                boardOrientation: playerColor ?? "white",
+              }}
+            />
+          ) : (
+            <div className="flex aspect-square w-full items-center justify-center text-zinc-500">
+              Loading engine…
+            </div>
+          )}
+        </div>
+        {playerColor ? (
+          <div className="w-full max-w-[200px] shrink-0 rounded-lg border border-black/[.08] bg-white p-3 text-sm dark:border-white/[.145] dark:bg-zinc-900">
+            <h2 className="mb-2 font-semibold">Moves</h2>
+            {moves.length === 0 ? (
+              <p className="text-zinc-500">No moves yet</p>
+            ) : (
+              <ol className="grid grid-cols-[auto_1fr_1fr] gap-x-2 gap-y-1">
+                {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
+                  <li key={i} className="contents">
+                    <span className="text-zinc-500">{i + 1}.</span>
+                    <span>{moves[i * 2]}</span>
+                    <span>{moves[i * 2 + 1] ?? ""}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
-        )}
+        ) : null}
       </div>
       {fen && !playerColor ? (
         <div className="flex flex-col items-center gap-4">
