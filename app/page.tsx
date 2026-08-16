@@ -172,9 +172,9 @@ export default function Home() {
   }, [refreshStatus, resetEngine]);
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-4 bg-zinc-50 px-4 py-10 dark:bg-black">
-      <h1 className="text-2xl font-semibold tracking-tight">Spartan Chess</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <div className="flex flex-1 flex-col items-center gap-4 bg-zinc-50 px-3 py-6 sm:px-4 sm:py-10 dark:bg-black">
+      <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Spartan Chess</h1>
+      <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
         {playerColor ? (botThinking ? "Bot is thinking…" : status) : status}
       </p>
       {gameOverText ? (
@@ -182,7 +182,7 @@ export default function Home() {
           {gameOverText}
         </div>
       ) : null}
-      <div className="flex w-full max-w-[720px] flex-col gap-4 sm:flex-row sm:items-start sm:justify-center">
+      <div className="flex w-full max-w-[720px] flex-col items-center gap-4 sm:flex-row sm:items-start sm:justify-center">
         <div className="w-full max-w-[560px]">
           {fen ? (
             <Chessboard
@@ -201,7 +201,7 @@ export default function Home() {
           )}
         </div>
         {playerColor ? (
-          <div className="w-full max-w-[200px] shrink-0 rounded-lg border border-black/[.08] bg-white p-3 text-sm dark:border-white/[.145] dark:bg-zinc-900">
+          <div className="w-full max-w-[560px] rounded-lg border border-black/[.08] bg-white p-3 text-sm sm:max-w-[200px] sm:shrink-0 dark:border-white/[.145] dark:bg-zinc-900">
             <h2 className="mb-2 font-semibold">Moves</h2>
             {moves.length === 0 ? (
               <p className="text-zinc-500">No moves yet</p>
@@ -220,8 +220,8 @@ export default function Home() {
         ) : null}
       </div>
       {fen && !playerColor ? (
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex gap-2">
+        <div className="flex w-full max-w-[560px] flex-col items-center gap-4">
+          <div className="flex flex-wrap justify-center gap-2">
             {(Object.keys(DIFFICULTY_LABELS) as DifficultyLevel[]).map((level) => (
               <button
                 key={level}
@@ -238,7 +238,7 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <div className="flex gap-3">
+          <div className="flex w-full flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={() => startGame("white")}
