@@ -172,13 +172,12 @@ export default function Home() {
   }, [refreshStatus, resetEngine]);
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-4 bg-zinc-50 px-3 py-6 sm:px-4 sm:py-10 dark:bg-black">
-      <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Spartan Chess</h1>
-      <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+    <div className="flex flex-1 flex-col items-center gap-4 px-3 py-6 sm:px-4 sm:py-10">
+      <p className="text-center text-sm text-muted">
         {playerColor ? (botThinking ? "Bot is thinking…" : status) : status}
       </p>
       {gameOverText ? (
-        <div className="rounded-lg border border-black/[.08] bg-white px-5 py-3 text-center text-base font-semibold shadow-sm dark:border-white/[.145] dark:bg-zinc-900">
+        <div className="rounded-lg border border-panel-border bg-panel px-5 py-3 text-center text-base font-semibold text-foreground shadow-sm">
           {gameOverText}
         </div>
       ) : null}
@@ -192,24 +191,26 @@ export default function Home() {
                 onPieceDrop: handleDrop,
                 canDragPiece,
                 boardOrientation: playerColor ?? "white",
+                lightSquareStyle: { backgroundColor: "#e8dfcf" },
+                darkSquareStyle: { backgroundColor: "#a9713f" },
               }}
             />
           ) : (
-            <div className="flex aspect-square w-full items-center justify-center text-zinc-500">
+            <div className="flex aspect-square w-full items-center justify-center text-muted">
               Loading engine…
             </div>
           )}
         </div>
         {playerColor ? (
-          <div className="w-full max-w-[560px] rounded-lg border border-black/[.08] bg-white p-3 text-sm sm:max-w-[200px] sm:shrink-0 dark:border-white/[.145] dark:bg-zinc-900">
-            <h2 className="mb-2 font-semibold">Moves</h2>
+          <div className="w-full max-w-[560px] rounded-lg border border-panel-border bg-panel p-3 text-sm sm:max-w-[200px] sm:shrink-0">
+            <h2 className="mb-2 font-display text-base text-foreground">Moves</h2>
             {moves.length === 0 ? (
-              <p className="text-zinc-500">No moves yet</p>
+              <p className="text-muted">No moves yet</p>
             ) : (
               <ol className="grid grid-cols-[auto_1fr_1fr] gap-x-2 gap-y-1">
                 {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
                   <li key={i} className="contents">
-                    <span className="text-zinc-500">{i + 1}.</span>
+                    <span className="text-muted">{i + 1}.</span>
                     <span>{moves[i * 2]}</span>
                     <span>{moves[i * 2 + 1] ?? ""}</span>
                   </li>
@@ -230,8 +231,8 @@ export default function Home() {
                 aria-pressed={difficulty === level}
                 className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
                   difficulty === level
-                    ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
-                    : "border-black/[.08] hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+                    ? "border-bronze bg-bronze text-bronze-contrast"
+                    : "border-panel-border text-foreground hover:bg-sand"
                 }`}
               >
                 {DIFFICULTY_LABELS[level]}
@@ -242,14 +243,14 @@ export default function Home() {
             <button
               type="button"
               onClick={() => startGame("white")}
-              className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+              className="rounded-full border border-bronze bg-bronze px-5 py-2 text-sm font-medium text-bronze-contrast transition-colors hover:bg-bronze-dark"
             >
               Play as White (Persians)
             </button>
             <button
               type="button"
               onClick={() => startGame("black")}
-              className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+              className="rounded-full border border-bronze bg-bronze px-5 py-2 text-sm font-medium text-bronze-contrast transition-colors hover:bg-bronze-dark"
             >
               Play as Black (Spartans)
             </button>
@@ -259,7 +260,7 @@ export default function Home() {
         <button
           type="button"
           onClick={handleReset}
-          className="rounded-full border border-black/[.08] px-5 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.08]"
+          className="rounded-full border border-panel-border px-5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-sand"
         >
           New game
         </button>
