@@ -1,16 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
-import type { PieceDropHandlerArgs, PieceHandlerArgs } from "react-chessboard";
-import type { Board, FairyStockfish } from "ffish-es6";
-import { loadFfish } from "@/lib/ffish-client";
-import { DIFFICULTY_PRESETS, Engine, type DifficultyLevel } from "@/lib/engine-client";
+import { type DifficultyLevel } from "@/lib/engine-client";
+import { useGame } from "@/lib/game-context";
 import { boardPieces } from "@/components/spartan-pieces";
-
-const VARIANT = "spartan";
-
-type PlayerColor = "white" | "black";
 
 const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   easy: "Easy",
@@ -18,158 +11,21 @@ const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   hard: "Hard",
 };
 
-/** Best-effort human-readable reason for game end; ffish-es6 doesn't expose Termination via Board. */
-function describeGameOver(board: Board): string {
-  const result = board.result();
-  const winner =
-    result === "1-0" ? "White (Persians) win" : result === "0-1" ? "Black (Spartans) win" : "Draw";
-
-  if (board.numberLegalMoves() === 0) {
-    return board.isCheck() ? `Checkmate — ${winner}` : `Stalemate — ${winner}`;
-  }
-  if (board.isInsufficientMaterial()) {
-    return `Insufficient material — ${winner}`;
-  }
-  return `Game over — ${winner}`;
-}
-
 export default function Home() {
-  const ffishRef = useRef<FairyStockfish | null>(null);
-  const boardRef = useRef<Board | null>(null);
-  const engineRef = useRef<Engine | null>(null);
-  const [fen, setFen] = useState<string | null>(null);
-  const [status, setStatus] = useState("Loading engine...");
-  const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
-  const [botThinking, setBotThinking] = useState(false);
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
-  const [moves, setMoves] = useState<string[]>([]);
-  const [gameOverText, setGameOverText] = useState<string | null>(null);
-
-  const refreshStatus = useCallback((board: Board) => {
-    if (board.isGameOver()) {
-      const reason = describeGameOver(board);
-      setGameOverText(reason);
-      setStatus(reason);
-    } else {
-      setGameOverText(null);
-      setStatus(
-        board.isCheck()
-          ? `${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move — check!`
-          : `${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move`,
-      );
-    }
-  }, []);
-
-  const recordMove = useCallback((board: Board, uciMove: string) => {
-    const san = board.sanMove(uciMove);
-    setMoves((prev) => [...prev, san]);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    loadFfish().then((ffish) => {
-      if (cancelled) return;
-      ffishRef.current = ffish;
-      const board = new ffish.Board(VARIANT);
-      boardRef.current = board;
-      setFen(board.fen());
-      refreshStatus(board);
-    });
-    engineRef.current = new Engine();
-    return () => {
-      cancelled = true;
-      engineRef.current?.terminate();
-    };
-  }, [refreshStatus]);
-
-  const triggerBotMove = useCallback(
-    async (board: Board, color: PlayerColor) => {
-      const engine = engineRef.current;
-      if (!engine || board.isGameOver()) return;
-      const botIsWhite = color === "black";
-      if (board.turn() !== botIsWhite) return;
-
-      setBotThinking(true);
-      try {
-        const move = await engine.bestMove(board.fen(), DIFFICULTY_PRESETS[difficulty]);
-        if (boardRef.current !== board || board.isGameOver()) return;
-        recordMove(board, move);
-        board.push(move);
-        setFen(board.fen());
-        refreshStatus(board);
-      } finally {
-        setBotThinking(false);
-      }
-    },
-    [refreshStatus, recordMove, difficulty],
-  );
-
-  const handleDrop = useCallback(
-    ({ sourceSquare, targetSquare }: PieceDropHandlerArgs) => {
-      const board = boardRef.current;
-      if (!board || !targetSquare || !playerColor || board.isGameOver() || botThinking) return false;
-
-      const prefix = `${sourceSquare}${targetSquare}`;
-      const candidates = board
-        .legalMoves()
-        .split(" ")
-        .filter((m) => m.startsWith(prefix));
-      if (candidates.length === 0) return false;
-
-      // Multiple candidates only happens on promotion; default to queen.
-      const move = candidates.find((m) => m.endsWith("q")) ?? candidates[0];
-      recordMove(board, move);
-      board.push(move);
-      setFen(board.fen());
-      refreshStatus(board);
-      void triggerBotMove(board, playerColor);
-      return true;
-    },
-    [refreshStatus, recordMove, triggerBotMove, playerColor, botThinking],
-  );
-
-  const canDragPiece = useCallback(
-    ({ piece }: PieceHandlerArgs) => {
-      const board = boardRef.current;
-      if (!board || !playerColor || board.isGameOver() || botThinking) return false;
-      const isWhitePiece = piece.pieceType.startsWith("w");
-      const isPlayerPiece = (playerColor === "white") === isWhitePiece;
-      return board.turn() === isWhitePiece && isPlayerPiece;
-    },
-    [playerColor, botThinking],
-  );
-
-  const resetEngine = useCallback(() => {
-    engineRef.current?.terminate();
-    engineRef.current = new Engine();
-  }, []);
-
-  const startGame = useCallback(
-    (color: PlayerColor) => {
-      const board = boardRef.current;
-      if (!board) return;
-      resetEngine();
-      board.reset();
-      setFen(board.fen());
-      setMoves([]);
-      refreshStatus(board);
-      setPlayerColor(color);
-      void triggerBotMove(board, color);
-    },
-    [refreshStatus, resetEngine, triggerBotMove],
-  );
-
-  const handleReset = useCallback(() => {
-    setPlayerColor(null);
-    setBotThinking(false);
-    setMoves([]);
-    resetEngine();
-    const board = boardRef.current;
-    if (!board) return;
-    board.reset();
-    setFen(board.fen());
-    refreshStatus(board);
-  }, [refreshStatus, resetEngine]);
+  const {
+    fen,
+    status,
+    playerColor,
+    botThinking,
+    difficulty,
+    setDifficulty,
+    moves,
+    gameOverText,
+    handleDrop,
+    canDragPiece,
+    startGame,
+    handleReset,
+  } = useGame();
 
   return (
     <div className="flex flex-1 flex-col items-center gap-4 px-3 py-6 sm:px-4 sm:py-10">
