@@ -4,6 +4,12 @@ import { boardPieces } from "@/components/spartan-pieces";
 
 const SPARTAN_PIECES = [
   {
+    key: "bK",
+    name: "King",
+    movement: "One square in any direction, same as in orthodox chess.",
+    role: "The one piece both armies share unchanged — except Spartans field two of them. Losing either king to checkmate, or having both attacked at once with no way to save both (duple-check), ends the game.",
+  },
+  {
     key: "bH",
     name: "Hoplite",
     movement:

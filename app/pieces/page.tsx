@@ -3,7 +3,7 @@ import { PieceGuideGrid } from "@/components/piece-guide-grid";
 
 export const metadata: Metadata = {
   title: "Piece Guide — Spartan Chess",
-  description: "The five Spartan pieces: how each one moves and what role it plays in the army.",
+  description: "The Spartan army's pieces, including the king: how each one moves and what role it plays.",
 };
 
 export default function PiecesPage() {
@@ -12,9 +12,9 @@ export default function PiecesPage() {
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-2xl text-foreground sm:text-3xl">Piece Guide</h1>
         <p className="text-sm text-muted">
-          The Spartan army swaps most orthodox pieces for five unique ones. Each moves along a
-          familiar pattern crossed with another — here&apos;s how they work and what they&apos;re
-          good for.
+          The Spartan army keeps the king but swaps every other piece for one of five unique
+          ones, each moving along a familiar pattern crossed with another — here&apos;s how they
+          work and what they&apos;re good for.
         </p>
       </div>
 
