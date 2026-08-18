@@ -80,6 +80,10 @@ export default function RulesPage() {
           <li>There is no en passant.</li>
           <li>Pawns and hoplites promote upon reaching the eighth rank.</li>
           <li>
+            <strong>Check immunity:</strong> while both Spartan kings are in play, neither can be
+            put in check individually — only duple-check (below) threatens them.
+          </li>
+          <li>
             <strong>Duple-check:</strong> when both Spartan kings are attacked simultaneously.
           </li>
           <li>

@@ -7,6 +7,7 @@ const NAV_LINKS = [
   { href: "/", label: "Play" },
   { href: "/pieces", label: "Pieces" },
   { href: "/rules", label: "Rules" },
+  { href: "/history", label: "History" },
   { href: "/about", label: "About" },
 ];
 
@@ -21,7 +22,7 @@ export function SiteHeader() {
         </Link>
         <nav className="flex gap-1 rounded-full border border-panel-border bg-panel p-1">
           {NAV_LINKS.map((link) => {
-            const active = pathname === link.href;
+            const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}
