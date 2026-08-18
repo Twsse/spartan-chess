@@ -42,10 +42,13 @@ interface GameContextValue {
   setDifficulty: (level: DifficultyLevel) => void;
   moves: string[];
   gameOverText: string | null;
+  canUndo: boolean;
   handleDrop: (args: PieceDropHandlerArgs) => boolean;
   canDragPiece: (args: PieceHandlerArgs) => boolean;
   startGame: (color: PlayerColor) => void;
   handleReset: () => void;
+  handleResign: () => void;
+  handleUndo: () => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -61,6 +64,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
   const [moves, setMoves] = useState<string[]>([]);
   const [gameOverText, setGameOverText] = useState<string | null>(null);
+  const [resignedText, setResignedText] = useState<string | null>(null);
+  const resignedRef = useRef(false);
 
   const refreshStatus = useCallback((board: Board) => {
     if (board.isGameOver()) {
@@ -102,14 +107,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const triggerBotMove = useCallback(
     async (board: Board, color: PlayerColor) => {
       const engine = engineRef.current;
-      if (!engine || board.isGameOver()) return;
+      if (!engine || board.isGameOver() || resignedRef.current) return;
       const botIsWhite = color === "black";
       if (board.turn() !== botIsWhite) return;
 
       setBotThinking(true);
       try {
         const move = await engine.bestMove(board.fen(), DIFFICULTY_PRESETS[difficulty]);
-        if (boardRef.current !== board || board.isGameOver()) return;
+        if (boardRef.current !== board || board.isGameOver() || resignedRef.current) return;
         recordMove(board, move);
         board.push(move);
         setFen(board.fen());
@@ -124,7 +129,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const handleDrop = useCallback(
     ({ sourceSquare, targetSquare }: PieceDropHandlerArgs) => {
       const board = boardRef.current;
-      if (!board || !targetSquare || !playerColor || board.isGameOver() || botThinking) return false;
+      if (
+        !board ||
+        !targetSquare ||
+        !playerColor ||
+        board.isGameOver() ||
+        botThinking ||
+        resignedText
+      )
+        return false;
 
       const prefix = `${sourceSquare}${targetSquare}`;
       const candidates = board
@@ -142,18 +155,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
       void triggerBotMove(board, playerColor);
       return true;
     },
-    [refreshStatus, recordMove, triggerBotMove, playerColor, botThinking],
+    [refreshStatus, recordMove, triggerBotMove, playerColor, botThinking, resignedText],
   );
 
   const canDragPiece = useCallback(
     ({ piece }: PieceHandlerArgs) => {
       const board = boardRef.current;
-      if (!board || !playerColor || board.isGameOver() || botThinking) return false;
+      if (!board || !playerColor || board.isGameOver() || botThinking || resignedText) return false;
       const isWhitePiece = piece.pieceType.startsWith("w");
       const isPlayerPiece = (playerColor === "white") === isWhitePiece;
       return board.turn() === isWhitePiece && isPlayerPiece;
     },
-    [playerColor, botThinking],
+    [playerColor, botThinking, resignedText],
   );
 
   const resetEngine = useCallback(() => {
@@ -169,6 +182,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       board.reset();
       setFen(board.fen());
       setMoves([]);
+      resignedRef.current = false;
+      setResignedText(null);
       refreshStatus(board);
       setPlayerColor(color);
       void triggerBotMove(board, color);
@@ -180,6 +195,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setPlayerColor(null);
     setBotThinking(false);
     setMoves([]);
+    resignedRef.current = false;
+    setResignedText(null);
     resetEngine();
     const board = boardRef.current;
     if (!board) return;
@@ -188,21 +205,48 @@ export function GameProvider({ children }: { children: ReactNode }) {
     refreshStatus(board);
   }, [refreshStatus, resetEngine]);
 
+  const handleResign = useCallback(() => {
+    const board = boardRef.current;
+    if (!board || !playerColor || board.isGameOver() || resignedRef.current) return;
+    const winner = playerColor === "white" ? "Black (Spartans)" : "White (Persians)";
+    resignedRef.current = true;
+    setResignedText(`${winner} win by resignation`);
+  }, [playerColor]);
+
+  const handleUndo = useCallback(() => {
+    const board = boardRef.current;
+    if (!board || !playerColor || botThinking || resignedText || moves.length === 0) return;
+
+    if (moves.length === 1) {
+      board.pop();
+      setMoves([]);
+    } else {
+      board.pop();
+      board.pop();
+      setMoves((prev) => prev.slice(0, -2));
+    }
+    setFen(board.fen());
+    refreshStatus(board);
+  }, [playerColor, botThinking, resignedText, moves.length, refreshStatus]);
+
   return (
     <GameContext.Provider
       value={{
         fen,
-        status,
+        status: resignedText ?? status,
         playerColor,
         botThinking,
         difficulty,
         setDifficulty,
         moves,
-        gameOverText,
+        gameOverText: resignedText ?? gameOverText,
+        canUndo: moves.length > 0 && !botThinking && !resignedText,
         handleDrop,
         canDragPiece,
         startGame,
         handleReset,
+        handleResign,
+        handleUndo,
       }}
     >
       {children}
