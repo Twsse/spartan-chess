@@ -5,6 +5,9 @@ import { Chessboard } from "react-chessboard";
 import { type DifficultyLevel } from "@/lib/engine-client";
 import { useGame } from "@/lib/game-context";
 import { boardPieces } from "@/components/spartan-pieces";
+import { StatusBanner } from "@/components/status-banner";
+
+const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
 
 const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   easy: "Easy",
@@ -28,6 +31,8 @@ export default function Home() {
     setDifficulty,
     moves,
     gameOverText,
+    isCheck,
+    lastMove,
     canUndo,
     handleDrop,
     canDragPiece,
@@ -53,11 +58,18 @@ export default function Home() {
     handleReset();
   };
 
+  const squareStyles = lastMove
+    ? { [lastMove.from]: LAST_MOVE_SQUARE_STYLE, [lastMove.to]: LAST_MOVE_SQUARE_STYLE }
+    : undefined;
+
   return (
     <div className="flex flex-1 flex-col items-center gap-4 px-3 py-6 sm:px-4 sm:py-10">
-      <p className="text-center text-sm text-muted">
-        {playerColor ? (botThinking ? "Bot is thinking…" : status) : status}
-      </p>
+      <StatusBanner
+        loading={!fen}
+        thinking={botThinking}
+        check={isCheck && !gameOverText}
+        status={status}
+      />
       {gameOverText ? (
         <div className="rounded-lg border border-panel-border bg-panel px-5 py-3 text-center text-base font-semibold text-foreground shadow-sm">
           {gameOverText}
@@ -75,11 +87,12 @@ export default function Home() {
                 boardOrientation: orientation,
                 lightSquareStyle: { backgroundColor: "#e8dfcf" },
                 darkSquareStyle: { backgroundColor: "#a9713f" },
+                squareStyles,
               }}
             />
           ) : (
-            <div className="flex aspect-square w-full items-center justify-center text-muted">
-              Loading engine…
+            <div className="flex aspect-square w-full animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted">
+              Initializing engine…
             </div>
           )}
         </div>

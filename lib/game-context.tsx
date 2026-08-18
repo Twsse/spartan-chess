@@ -17,6 +17,12 @@ import { DIFFICULTY_PRESETS, Engine, type DifficultyLevel } from "@/lib/engine-c
 const VARIANT = "spartan";
 
 type PlayerColor = "white" | "black";
+type LastMove = { from: string; to: string };
+
+/** Splits a UCI move like "e7e8q" into its from/to squares, ignoring any promotion suffix. */
+function parseUci(uciMove: string): LastMove {
+  return { from: uciMove.slice(0, 2), to: uciMove.slice(2, 4) };
+}
 
 /** Best-effort human-readable reason for game end; ffish-es6 doesn't expose Termination via Board. */
 function describeGameOver(board: Board): string {
@@ -42,6 +48,8 @@ interface GameContextValue {
   setDifficulty: (level: DifficultyLevel) => void;
   moves: string[];
   gameOverText: string | null;
+  isCheck: boolean;
+  lastMove: LastMove | null;
   canUndo: boolean;
   handleDrop: (args: PieceDropHandlerArgs) => boolean;
   canDragPiece: (args: PieceHandlerArgs) => boolean;
@@ -63,28 +71,30 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [botThinking, setBotThinking] = useState(false);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
   const [moves, setMoves] = useState<string[]>([]);
+  const [uciMoves, setUciMoves] = useState<string[]>([]);
   const [gameOverText, setGameOverText] = useState<string | null>(null);
   const [resignedText, setResignedText] = useState<string | null>(null);
+  const [isCheck, setIsCheck] = useState(false);
   const resignedRef = useRef(false);
 
+  const lastMove = uciMoves.length > 0 ? parseUci(uciMoves[uciMoves.length - 1]) : null;
+
   const refreshStatus = useCallback((board: Board) => {
+    setIsCheck(board.isCheck());
     if (board.isGameOver()) {
       const reason = describeGameOver(board);
       setGameOverText(reason);
       setStatus(reason);
     } else {
       setGameOverText(null);
-      setStatus(
-        board.isCheck()
-          ? `${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move — check!`
-          : `${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move`,
-      );
+      setStatus(`${board.turn() ? "White (Persians)" : "Black (Spartans)"} to move`);
     }
   }, []);
 
   const recordMove = useCallback((board: Board, uciMove: string) => {
     const san = board.sanMove(uciMove);
     setMoves((prev) => [...prev, san]);
+    setUciMoves((prev) => [...prev, uciMove]);
   }, []);
 
   useEffect(() => {
@@ -182,6 +192,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       board.reset();
       setFen(board.fen());
       setMoves([]);
+      setUciMoves([]);
       resignedRef.current = false;
       setResignedText(null);
       refreshStatus(board);
@@ -195,6 +206,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setPlayerColor(null);
     setBotThinking(false);
     setMoves([]);
+    setUciMoves([]);
     resignedRef.current = false;
     setResignedText(null);
     resetEngine();
@@ -220,10 +232,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (moves.length === 1) {
       board.pop();
       setMoves([]);
+      setUciMoves([]);
     } else {
       board.pop();
       board.pop();
       setMoves((prev) => prev.slice(0, -2));
+      setUciMoves((prev) => prev.slice(0, -2));
     }
     setFen(board.fen());
     refreshStatus(board);
@@ -240,6 +254,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setDifficulty,
         moves,
         gameOverText: resignedText ?? gameOverText,
+        isCheck,
+        lastMove,
         canUndo: moves.length > 0 && !botThinking && !resignedText,
         handleDrop,
         canDragPiece,
