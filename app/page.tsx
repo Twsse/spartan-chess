@@ -7,6 +7,8 @@ import { boardPieces } from "@/components/spartan-pieces";
 import { StatusBanner } from "@/components/status-banner";
 import { GameControls } from "@/components/game-controls";
 import { GameSetup } from "@/components/game-setup";
+import { MaterialIndicator } from "@/components/material-indicator";
+import { materialDiff } from "@/lib/material";
 
 const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
 
@@ -63,6 +65,10 @@ export default function Home() {
     ? { [lastMove.from]: LAST_MOVE_SQUARE_STYLE, [lastMove.to]: LAST_MOVE_SQUARE_STYLE }
     : undefined;
 
+  const whiteAdvantage = fen ? materialDiff(fen) : 0;
+  const topColor = orientation === "white" ? "black" : "white";
+  const bottomColor = orientation;
+
   return (
     <div className="flex flex-1 flex-col items-center gap-4 px-3 py-6 sm:px-4 sm:py-10">
       <StatusBanner
@@ -77,7 +83,8 @@ export default function Home() {
         </div>
       ) : null}
       <div className="flex w-full max-w-[720px] flex-col items-center gap-4 sm:flex-row sm:items-start sm:justify-center">
-        <div ref={boardWrapRef} className="w-full max-w-[560px]">
+        <div ref={boardWrapRef} className="flex w-full max-w-[560px] flex-col gap-1">
+          <MaterialIndicator advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage} />
           {fen ? (
             <Chessboard
               options={{
@@ -96,6 +103,9 @@ export default function Home() {
               Initializing engine…
             </div>
           )}
+          <MaterialIndicator
+            advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
+          />
         </div>
         {fen ? (
           <div

@@ -21,6 +21,13 @@ export default function PiecesPage() {
       <PieceGuideGrid />
 
       <p className="text-xs text-muted">
+        Piece values, used by the in-game material-advantage indicator: Hoplite 1, Lieutenant 3,
+        Captain 3, General 7, Warlord 8, King 2 each. The full Spartan army totals 39 points —
+        the same as the Persians&apos; standard 8 pawns, 2 knights, 2 bishops, 2 rooks, and a
+        queen.
+      </p>
+
+      <p className="text-xs text-muted">
         Full rules, army composition, and win conditions are on the{" "}
         <a href="/rules" className="underline hover:text-bronze">
           Rules
