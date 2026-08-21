@@ -1,6 +1,7 @@
 import { defaultPieces } from "react-chessboard";
 import type { DifficultyLevel } from "@/lib/engine-client";
 import { IconButton, ICON_PROPS } from "@/components/game-controls";
+import { boardPieces } from "@/components/spartan-pieces";
 
 const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   easy: "Easy",
@@ -46,7 +47,7 @@ export function GameSetup({ difficulty, setDifficulty, onStart }: GameSetupProps
       </div>
       <div className="flex items-center justify-center gap-2">
         <IconButton label="Play as White" onClick={() => onStart("white")}>
-          <span className="block h-6 w-6">{defaultPieces.wK({})}</span>
+          <span className="block h-6 w-6">{defaultPieces.wP({})}</span>
         </IconButton>
         <IconButton
           label="Random side"
@@ -54,8 +55,8 @@ export function GameSetup({ difficulty, setDifficulty, onStart }: GameSetupProps
         >
           <RandomIcon />
         </IconButton>
-        <IconButton label="Play as Black" onClick={() => onStart("black")}>
-          <span className="block h-6 w-6">{defaultPieces.bK({})}</span>
+        <IconButton label="Play as Spartan" onClick={() => onStart("black")}>
+          <span className="block h-6 w-6">{boardPieces.bH({})}</span>
         </IconButton>
       </div>
     </div>

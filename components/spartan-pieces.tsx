@@ -1,3 +1,4 @@
+
 import { defaultPieces } from "react-chessboard";
 import type { PieceRenderObject } from "react-chessboard";
 
