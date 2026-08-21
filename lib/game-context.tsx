@@ -18,6 +18,7 @@ const VARIANT = "spartan";
 
 type PlayerColor = "white" | "black";
 type LastMove = { from: string; to: string };
+type PendingPromotion = { sourceSquare: string; targetSquare: string; options: string[] };
 
 /** Splits a UCI move like "e7e8q" into its from/to squares, ignoring any promotion suffix. */
 function parseUci(uciMove: string): LastMove {
@@ -53,6 +54,9 @@ interface GameContextValue {
   canUndo: boolean;
   handleDrop: (args: PieceDropHandlerArgs) => boolean;
   canDragPiece: (args: PieceHandlerArgs) => boolean;
+  pendingPromotion: PendingPromotion | null;
+  confirmPromotion: (option: string) => void;
+  cancelPromotion: () => void;
   startGame: (color: PlayerColor) => void;
   handleReset: () => void;
   handleResign: () => void;
@@ -75,6 +79,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [gameOverText, setGameOverText] = useState<string | null>(null);
   const [resignedText, setResignedText] = useState<string | null>(null);
   const [isCheck, setIsCheck] = useState(false);
+  const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const resignedRef = useRef(false);
 
   const lastMove = uciMoves.length > 0 ? parseUci(uciMoves[uciMoves.length - 1]) : null;
@@ -136,6 +141,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [refreshStatus, recordMove, difficulty],
   );
 
+  const applyMove = useCallback(
+    (board: Board, move: string) => {
+      recordMove(board, move);
+      board.push(move);
+      setFen(board.fen());
+      refreshStatus(board);
+      if (playerColor) void triggerBotMove(board, playerColor);
+    },
+    [refreshStatus, recordMove, triggerBotMove, playerColor],
+  );
+
   const handleDrop = useCallback(
     ({ sourceSquare, targetSquare }: PieceDropHandlerArgs) => {
       const board = boardRef.current;
@@ -156,17 +172,36 @@ export function GameProvider({ children }: { children: ReactNode }) {
         .filter((m) => m.startsWith(prefix));
       if (candidates.length === 0) return false;
 
-      // Multiple candidates only happens on promotion; default to queen.
-      const move = candidates.find((m) => m.endsWith("q")) ?? candidates[0];
-      recordMove(board, move);
-      board.push(move);
-      setFen(board.fen());
-      refreshStatus(board);
-      void triggerBotMove(board, playerColor);
+      if (candidates.length > 1) {
+        // Multiple candidates only happens on promotion; ask which piece.
+        setPendingPromotion({
+          sourceSquare,
+          targetSquare,
+          options: candidates.map((m) => m.slice(prefix.length)),
+        });
+        return false;
+      }
+
+      applyMove(board, candidates[0]);
       return true;
     },
-    [refreshStatus, recordMove, triggerBotMove, playerColor, botThinking, resignedText],
+    [applyMove, playerColor, botThinking, resignedText],
   );
+
+  const confirmPromotion = useCallback(
+    (option: string) => {
+      const board = boardRef.current;
+      if (!board || !pendingPromotion) return;
+      const move = `${pendingPromotion.sourceSquare}${pendingPromotion.targetSquare}${option}`;
+      setPendingPromotion(null);
+      applyMove(board, move);
+    },
+    [applyMove, pendingPromotion],
+  );
+
+  const cancelPromotion = useCallback(() => {
+    setPendingPromotion(null);
+  }, []);
 
   const canDragPiece = useCallback(
     ({ piece }: PieceHandlerArgs) => {
@@ -195,6 +230,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setUciMoves([]);
       resignedRef.current = false;
       setResignedText(null);
+      setPendingPromotion(null);
       refreshStatus(board);
       setPlayerColor(color);
       void triggerBotMove(board, color);
@@ -209,6 +245,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setUciMoves([]);
     resignedRef.current = false;
     setResignedText(null);
+    setPendingPromotion(null);
     resetEngine();
     const board = boardRef.current;
     if (!board) return;
@@ -259,6 +296,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         canUndo: moves.length > 0 && !botThinking && !resignedText,
         handleDrop,
         canDragPiece,
+        pendingPromotion,
+        confirmPromotion,
+        cancelPromotion,
         startGame,
         handleReset,
         handleResign,

@@ -12,6 +12,18 @@ import { materialDiff } from "@/lib/material";
 
 const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
 
+const PROMOTION_PIECE_LETTERS: Record<string, string> = {
+  q: "Q",
+  r: "R",
+  b: "B",
+  n: "N",
+  c: "C",
+  l: "L",
+  w: "W",
+  g: "G",
+  k: "K",
+};
+
 export default function Home() {
   const {
     fen,
@@ -27,6 +39,9 @@ export default function Home() {
     canUndo,
     handleDrop,
     canDragPiece,
+    pendingPromotion,
+    confirmPromotion,
+    cancelPromotion,
     startGame,
     handleReset,
     handleResign,
@@ -86,18 +101,48 @@ export default function Home() {
         <div ref={boardWrapRef} className="flex w-full max-w-[560px] flex-col gap-1">
           <MaterialIndicator advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage} />
           {fen ? (
-            <Chessboard
-              options={{
-                position: fen,
-                pieces: boardPieces,
-                onPieceDrop: handleDrop,
-                canDragPiece,
-                boardOrientation: orientation,
-                lightSquareStyle: { backgroundColor: "#e8dfcf" },
-                darkSquareStyle: { backgroundColor: "#a9713f" },
-                squareStyles,
-              }}
-            />
+            <div className="relative">
+              <Chessboard
+                options={{
+                  position: fen,
+                  pieces: boardPieces,
+                  onPieceDrop: handleDrop,
+                  canDragPiece,
+                  boardOrientation: orientation,
+                  lightSquareStyle: { backgroundColor: "#e8dfcf" },
+                  darkSquareStyle: { backgroundColor: "#a9713f" },
+                  squareStyles,
+                }}
+              />
+              {pendingPromotion ? (
+                <div
+                  className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
+                  onClick={cancelPromotion}
+                >
+                  <div
+                    className="flex gap-2 rounded-lg border border-panel-border bg-panel p-3 shadow-lg"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {pendingPromotion.options.map((option) => {
+                      const color = playerColor === "white" ? "w" : "b";
+                      const pieceCode = `${color}${PROMOTION_PIECE_LETTERS[option] ?? option.toUpperCase()}`;
+                      const PieceIcon = boardPieces[pieceCode];
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => confirmPromotion(option)}
+                          style={{ backgroundColor: "#e8dfcf" }}
+                          className="flex h-14 w-14 items-center justify-center rounded-md border border-panel-border hover:border-bronze"
+                        >
+                          {PieceIcon ? <PieceIcon /> : option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           ) : (
             <div className="flex aspect-square w-full animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted">
               Initializing engine…
