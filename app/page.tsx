@@ -9,8 +9,16 @@ import { GameControls } from "@/components/game-controls";
 import { GameSetup } from "@/components/game-setup";
 import { MaterialIndicator } from "@/components/material-indicator";
 import { materialDiff } from "@/lib/material";
+import { occupiedSquares } from "@/lib/fen";
 
 const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
+const SELECTED_SQUARE_STYLE = { backgroundColor: "rgba(196, 148, 68, 0.55)" };
+const MOVE_TARGET_STYLE = {
+  backgroundImage: "radial-gradient(circle, rgba(40, 30, 20, 0.35) 19%, transparent 20%)",
+};
+const CAPTURE_TARGET_STYLE = {
+  boxShadow: "inset 0 0 0 4px rgba(40, 30, 20, 0.45)",
+};
 
 const PROMOTION_PIECE_LETTERS: Record<string, string> = {
   q: "Q",
@@ -39,6 +47,9 @@ export default function Home() {
     canUndo,
     handleDrop,
     canDragPiece,
+    selectedSquare,
+    legalTargets,
+    handleSquareClick,
     pendingPromotion,
     confirmPromotion,
     cancelPromotion,
@@ -76,9 +87,18 @@ export default function Home() {
     handleReset();
   };
 
-  const squareStyles = lastMove
-    ? { [lastMove.from]: LAST_MOVE_SQUARE_STYLE, [lastMove.to]: LAST_MOVE_SQUARE_STYLE }
-    : undefined;
+  const occupied = fen ? occupiedSquares(fen) : new Set<string>();
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (lastMove) {
+    squareStyles[lastMove.from] = LAST_MOVE_SQUARE_STYLE;
+    squareStyles[lastMove.to] = LAST_MOVE_SQUARE_STYLE;
+  }
+  for (const square of legalTargets) {
+    squareStyles[square] = occupied.has(square) ? CAPTURE_TARGET_STYLE : MOVE_TARGET_STYLE;
+  }
+  if (selectedSquare) {
+    squareStyles[selectedSquare] = SELECTED_SQUARE_STYLE;
+  }
 
   const whiteAdvantage = fen ? materialDiff(fen) : 0;
   const topColor = orientation === "white" ? "black" : "white";
@@ -107,6 +127,7 @@ export default function Home() {
                   position: fen,
                   pieces: boardPieces,
                   onPieceDrop: handleDrop,
+                  onSquareClick: handleSquareClick,
                   canDragPiece,
                   boardOrientation: orientation,
                   lightSquareStyle: { backgroundColor: "#e8dfcf" },

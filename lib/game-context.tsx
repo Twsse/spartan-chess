@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { PieceDropHandlerArgs, PieceHandlerArgs } from "react-chessboard";
+import type { PieceDropHandlerArgs, PieceHandlerArgs, SquareHandlerArgs } from "react-chessboard";
 import type { Board, FairyStockfish } from "ffish-es6";
 import { loadFfish } from "@/lib/ffish-client";
 import { DIFFICULTY_PRESETS, Engine, type DifficultyLevel } from "@/lib/engine-client";
@@ -54,6 +54,9 @@ interface GameContextValue {
   canUndo: boolean;
   handleDrop: (args: PieceDropHandlerArgs) => boolean;
   canDragPiece: (args: PieceHandlerArgs) => boolean;
+  selectedSquare: string | null;
+  legalTargets: string[];
+  handleSquareClick: (args: SquareHandlerArgs) => void;
   pendingPromotion: PendingPromotion | null;
   confirmPromotion: (option: string) => void;
   cancelPromotion: () => void;
@@ -80,9 +83,36 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [resignedText, setResignedText] = useState<string | null>(null);
   const [isCheck, setIsCheck] = useState(false);
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const resignedRef = useRef(false);
 
   const lastMove = uciMoves.length > 0 ? parseUci(uciMoves[uciMoves.length - 1]) : null;
+
+  const isOwnPiece = useCallback(
+    (pieceType: string) => {
+      const board = boardRef.current;
+      if (!board || !playerColor) return false;
+      const isWhitePiece = pieceType.startsWith("w");
+      const isPlayerPiece = (playerColor === "white") === isWhitePiece;
+      return board.turn() === isWhitePiece && isPlayerPiece;
+    },
+    [playerColor],
+  );
+
+  const [legalTargets, setLegalTargets] = useState<string[]>([]);
+
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board || !selectedSquare) {
+      setLegalTargets([]);
+      return;
+    }
+    const targets = new Set<string>();
+    for (const m of board.legalMoves().split(" ")) {
+      if (m.startsWith(selectedSquare)) targets.add(m.slice(2, 4));
+    }
+    setLegalTargets(Array.from(targets));
+  }, [selectedSquare, fen]);
 
   const refreshStatus = useCallback((board: Board) => {
     setIsCheck(board.isCheck());
@@ -165,6 +195,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       )
         return false;
 
+      setSelectedSquare(null);
       const prefix = `${sourceSquare}${targetSquare}`;
       const candidates = board
         .legalMoves()
@@ -206,12 +237,59 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const canDragPiece = useCallback(
     ({ piece }: PieceHandlerArgs) => {
       const board = boardRef.current;
-      if (!board || !playerColor || board.isGameOver() || botThinking || resignedText) return false;
-      const isWhitePiece = piece.pieceType.startsWith("w");
-      const isPlayerPiece = (playerColor === "white") === isWhitePiece;
-      return board.turn() === isWhitePiece && isPlayerPiece;
+      if (!board || board.isGameOver() || botThinking || resignedText) return false;
+      return isOwnPiece(piece.pieceType);
     },
-    [playerColor, botThinking, resignedText],
+    [botThinking, resignedText, isOwnPiece],
+  );
+
+  const handleSquareClick = useCallback(
+    ({ piece, square }: SquareHandlerArgs) => {
+      const board = boardRef.current;
+      if (
+        !board ||
+        !playerColor ||
+        board.isGameOver() ||
+        botThinking ||
+        resignedText ||
+        pendingPromotion
+      )
+        return;
+
+      if (selectedSquare) {
+        if (square === selectedSquare) {
+          setSelectedSquare(null);
+          return;
+        }
+
+        const prefix = `${selectedSquare}${square}`;
+        const candidates = board
+          .legalMoves()
+          .split(" ")
+          .filter((m) => m.startsWith(prefix));
+        if (candidates.length > 0) {
+          setSelectedSquare(null);
+          if (candidates.length > 1) {
+            setPendingPromotion({
+              sourceSquare: selectedSquare,
+              targetSquare: square,
+              options: candidates.map((m) => m.slice(prefix.length)),
+            });
+          } else {
+            applyMove(board, candidates[0]);
+          }
+          return;
+        }
+
+        setSelectedSquare(piece && isOwnPiece(piece.pieceType) ? square : null);
+        return;
+      }
+
+      if (piece && isOwnPiece(piece.pieceType)) {
+        setSelectedSquare(square);
+      }
+    },
+    [playerColor, botThinking, resignedText, pendingPromotion, selectedSquare, applyMove, isOwnPiece],
   );
 
   const resetEngine = useCallback(() => {
@@ -231,6 +309,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       resignedRef.current = false;
       setResignedText(null);
       setPendingPromotion(null);
+      setSelectedSquare(null);
       refreshStatus(board);
       setPlayerColor(color);
       void triggerBotMove(board, color);
@@ -246,6 +325,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     resignedRef.current = false;
     setResignedText(null);
     setPendingPromotion(null);
+    setSelectedSquare(null);
     resetEngine();
     const board = boardRef.current;
     if (!board) return;
@@ -259,6 +339,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!board || !playerColor || board.isGameOver() || resignedRef.current) return;
     const winner = playerColor === "white" ? "Black (Spartans)" : "White (Persians)";
     resignedRef.current = true;
+    setSelectedSquare(null);
     setResignedText(`${winner} win by resignation`);
   }, [playerColor]);
 
@@ -266,6 +347,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const board = boardRef.current;
     if (!board || !playerColor || botThinking || resignedText || moves.length === 0) return;
 
+    setSelectedSquare(null);
     if (moves.length === 1) {
       board.pop();
       setMoves([]);
@@ -296,6 +378,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         canUndo: moves.length > 0 && !botThinking && !resignedText,
         handleDrop,
         canDragPiece,
+        selectedSquare,
+        legalTargets,
+        handleSquareClick,
         pendingPromotion,
         confirmPromotion,
         cancelPromotion,
