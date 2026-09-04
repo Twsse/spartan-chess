@@ -10,6 +10,7 @@ import { GameSetup } from "@/components/game-setup";
 import { MaterialIndicator } from "@/components/material-indicator";
 import { materialDiff } from "@/lib/material";
 import { occupiedSquares } from "@/lib/fen";
+import { PROMOTION_PIECE_LETTERS } from "@/lib/spartan-pieces";
 
 const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
 const SELECTED_SQUARE_STYLE = { backgroundColor: "rgba(196, 148, 68, 0.55)" };
@@ -18,18 +19,6 @@ const MOVE_TARGET_STYLE = {
 };
 const CAPTURE_TARGET_STYLE = {
   boxShadow: "inset 0 0 0 4px rgba(40, 30, 20, 0.45)",
-};
-
-const PROMOTION_PIECE_LETTERS: Record<string, string> = {
-  q: "Q",
-  r: "R",
-  b: "B",
-  n: "N",
-  c: "C",
-  l: "L",
-  w: "W",
-  g: "G",
-  k: "K",
 };
 
 export default function Home() {

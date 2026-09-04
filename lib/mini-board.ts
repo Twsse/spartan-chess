@@ -5,8 +5,6 @@ import type { Board } from "ffish-es6";
 import { loadFfish } from "@/lib/ffish-client";
 
 const VARIANT = "spartan";
-/** Far corners to park the kings every position needs, kept out of the demo piece's way. */
-const PARK_SQUARES = ["a1", "h1", "a8", "h8"];
 
 export type MiniBoardPiece = {
   square: string;
@@ -23,22 +21,16 @@ export type MiniBoardSetup = {
   extraPieces?: MiniBoardPiece[];
 };
 
+/**
+ * ffish-es6 doesn't require either side to have a king to compute legalMoves()/push() for a
+ * custom position in this variant, so the board only ever holds the piece(s) the setup asks
+ * for — no placeholder kings parked out of the way.
+ */
 function buildFen(setup: MiniBoardSetup): string {
   const pieces: MiniBoardPiece[] = [
     { square: setup.demoSquare, piece: setup.demoPiece },
     ...(setup.extraPieces ?? []),
   ];
-  const usedSquares = new Set(pieces.map((p) => p.square));
-
-  const park = (piece: string) => {
-    const square = PARK_SQUARES.find((sq) => !usedSquares.has(sq));
-    if (!square) throw new Error("No free square to park a required king");
-    pieces.push({ square, piece });
-    usedSquares.add(square);
-  };
-
-  if (setup.demoPiece !== "k" && !pieces.some((p) => p.piece === "k")) park("k");
-  if (!pieces.some((p) => p.piece === "K")) park("K");
 
   const files = "abcdefgh";
   const grid: string[][] = Array.from({ length: 8 }, () => Array(8).fill(""));
@@ -72,17 +64,77 @@ function buildFen(setup: MiniBoardSetup): string {
 }
 
 /**
+ * A piece's legal moves from `square`, as UCI strings, restricted to squares `isAllowed`
+ * accepts (if given). Promotion moves (5 chars, e.g. "d2d1q") are excluded unless
+ * `allowPromotion` is set — most of the tutorial teaches movement, not promotion, and
+ * letting the hoplite reach the back rank there would silently swap it for a different
+ * piece mid-drill. The one round that *is* about promotion opts back in explicitly.
+ */
+function movesFrom(
+  board: Board,
+  square: string,
+  isAllowed?: (square: string) => boolean,
+  allowPromotion?: boolean,
+): string[] {
+  return board
+    .legalMoves()
+    .split(" ")
+    .filter((m) => {
+      if (!m.startsWith(square)) return false;
+      if (!allowPromotion && m.length !== 4) return false;
+      return !isAllowed || isAllowed(m.slice(2, 4));
+    });
+}
+
+function targetsFrom(
+  board: Board,
+  square: string,
+  isAllowed?: (square: string) => boolean,
+  allowPromotion?: boolean,
+): string[] {
+  return Array.from(new Set(movesFrom(board, square, isAllowed, allowPromotion).map((m) => m.slice(2, 4))));
+}
+
+/** Forces the side to move back to black — the demo piece is always black and moves
+ * every turn, but ffish flips the side to move after every push(). */
+function keepBlackToMove(fen: string): string {
+  const fields = fen.split(" ");
+  fields[1] = "b";
+  return fields.join(" ");
+}
+
+export type PendingPromotion = { from: string; to: string; options: string[] };
+
+export type MiniBoardOptions = {
+  onMove?: (from: string, to: string) => void;
+  /**
+   * Keeps the demo piece permanently "selected" so its legal targets are always shown
+   * and any target square can be clicked directly, with no separate select-then-move
+   * step. Used by the tutorial, which only ever has one piece on the board anyway.
+   */
+  autoSelect?: boolean;
+  /** Only squares this returns true for are ever offered as a legal target, live in the UI. */
+  isAllowedTarget?: (square: string) => boolean;
+  /** Lets the demo piece promote (and surfaces a choice via pendingPromotion) instead of
+   * having every promoting move filtered out. */
+  allowPromotion?: boolean;
+};
+
+/**
  * Runs an isolated ffish Board holding just one interactive piece (plus whatever
  * extra pieces the setup asks for), for the movement tutorial's single-piece drills.
  * Independent of GameProvider/lib/game-context.tsx — never touches the real game state.
  */
-export function useMiniBoard(setup: MiniBoardSetup, onMove?: (from: string, to: string) => void) {
+export function useMiniBoard(setup: MiniBoardSetup, options: MiniBoardOptions = {}) {
+  const { onMove, autoSelect = false, isAllowedTarget, allowPromotion = false } = options;
   const boardRef = useRef<Board | null>(null);
   const [fen, setFen] = useState<string | null>(null);
   const [pieceSquare, setPieceSquare] = useState(setup.demoSquare);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [legalTargets, setLegalTargets] = useState<string[]>([]);
+  const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const [prevSetup, setPrevSetup] = useState(setup);
+  const effectiveSelected = autoSelect ? pieceSquare : selectedSquare;
 
   if (setup !== prevSetup) {
     setPrevSetup(setup);
@@ -90,6 +142,7 @@ export function useMiniBoard(setup: MiniBoardSetup, onMove?: (from: string, to: 
     setPieceSquare(setup.demoSquare);
     setSelectedSquare(null);
     setLegalTargets([]);
+    setPendingPromotion(null);
   }
 
   useEffect(() => {
@@ -119,41 +172,63 @@ export function useMiniBoard(setup: MiniBoardSetup, onMove?: (from: string, to: 
 
   useEffect(() => {
     const board = boardRef.current;
-    if (!board || !selectedSquare) {
+    if (!board || !effectiveSelected) {
       setLegalTargets([]);
       return;
     }
-    const targets = new Set<string>();
-    for (const m of board.legalMoves().split(" ")) {
-      if (m.startsWith(selectedSquare)) targets.add(m.slice(2, 4));
-    }
-    setLegalTargets(Array.from(targets));
-  }, [selectedSquare, fen]);
+    setLegalTargets(targetsFrom(board, effectiveSelected, isAllowedTarget, allowPromotion));
+  }, [effectiveSelected, fen, isAllowedTarget, allowPromotion]);
+
+  const applyMove = useCallback(
+    (move: string) => {
+      const board = boardRef.current;
+      if (!board) return;
+      const from = move.slice(0, 2);
+      const to = move.slice(2, 4);
+      board.push(move);
+      board.setFen(keepBlackToMove(board.fen()));
+      setFen(board.fen());
+      setPieceSquare(to);
+      if (autoSelect) {
+        // Set alongside pieceSquare (rather than leaving it to the effect above) so a
+        // listener reading both together never sees legalTargets for the square just left.
+        setLegalTargets(targetsFrom(board, to, isAllowedTarget, allowPromotion));
+      } else {
+        // Selection is being cleared below, so the dots should disappear immediately too —
+        // otherwise they'd flash the *new* square's targets for one frame before the
+        // dedicated effect (which only reacts to effectiveSelected) catches up and clears them.
+        setLegalTargets([]);
+        setSelectedSquare(null);
+      }
+      setPendingPromotion(null);
+      onMove?.(from, to);
+    },
+    [isAllowedTarget, allowPromotion, autoSelect, onMove],
+  );
 
   const handleSquareClick = useCallback(
     (square: string) => {
       const board = boardRef.current;
-      if (!board) return;
+      if (!board || pendingPromotion) return;
 
-      if (selectedSquare) {
-        if (square === selectedSquare) {
-          setSelectedSquare(null);
+      if (effectiveSelected) {
+        if (square === effectiveSelected) {
+          if (!autoSelect) setSelectedSquare(null);
           return;
         }
-        const prefix = `${selectedSquare}${square}`;
-        const move = board
-          .legalMoves()
-          .split(" ")
-          .find((m) => m.startsWith(prefix));
-        if (move) {
-          board.push(move);
-          setFen(board.fen());
-          setPieceSquare(square);
-          setSelectedSquare(null);
-          onMove?.(selectedSquare, square);
+        const prefix = `${effectiveSelected}${square}`;
+        const matches = movesFrom(board, effectiveSelected, isAllowedTarget, allowPromotion).filter(
+          (m) => m.startsWith(prefix),
+        );
+        if (matches.length === 1) {
+          applyMove(matches[0]);
           return;
         }
-        setSelectedSquare(square === pieceSquare ? square : null);
+        if (matches.length > 1) {
+          setPendingPromotion({ from: effectiveSelected, to: square, options: matches.map((m) => m.slice(4)) });
+          return;
+        }
+        if (!autoSelect) setSelectedSquare(square === pieceSquare ? square : null);
         return;
       }
 
@@ -161,8 +236,27 @@ export function useMiniBoard(setup: MiniBoardSetup, onMove?: (from: string, to: 
         setSelectedSquare(square);
       }
     },
-    [selectedSquare, pieceSquare, onMove],
+    [effectiveSelected, pieceSquare, autoSelect, isAllowedTarget, allowPromotion, applyMove, pendingPromotion],
   );
 
-  return { fen, pieceSquare, selectedSquare, legalTargets, handleSquareClick };
+  const confirmPromotion = useCallback(
+    (option: string) => {
+      if (!pendingPromotion) return;
+      applyMove(`${pendingPromotion.from}${pendingPromotion.to}${option}`);
+    },
+    [pendingPromotion, applyMove],
+  );
+
+  const cancelPromotion = useCallback(() => setPendingPromotion(null), []);
+
+  return {
+    fen,
+    pieceSquare,
+    selectedSquare: effectiveSelected,
+    legalTargets,
+    handleSquareClick,
+    pendingPromotion,
+    confirmPromotion,
+    cancelPromotion,
+  };
 }
