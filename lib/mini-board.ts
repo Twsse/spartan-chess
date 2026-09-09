@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useRef } from "react";
 import type { Board } from "ffish-es6";
+import type { PieceDropHandlerArgs, PieceHandlerArgs } from "react-chessboard";
 import { loadFfish } from "@/lib/ffish-client";
 
 const VARIANT = "spartan";
@@ -249,12 +250,51 @@ export function useMiniBoard(setup: MiniBoardSetup, options: MiniBoardOptions = 
 
   const cancelPromotion = useCallback(() => setPendingPromotion(null), []);
 
+  const handleDrop = useCallback(
+    ({ sourceSquare, targetSquare }: PieceDropHandlerArgs) => {
+      const board = boardRef.current;
+      if (!board || !targetSquare || pendingPromotion) return false;
+      const prefix = `${sourceSquare}${targetSquare}`;
+      const matches = movesFrom(board, sourceSquare, isAllowedTarget, allowPromotion).filter((m) =>
+        m.startsWith(prefix),
+      );
+      if (matches.length === 0) return false;
+      if (matches.length > 1) {
+        setPendingPromotion({ from: sourceSquare, to: targetSquare, options: matches.map((m) => m.slice(4)) });
+        return false;
+      }
+      applyMove(matches[0]);
+      return true;
+    },
+    [isAllowedTarget, allowPromotion, applyMove, pendingPromotion],
+  );
+
+  const canDragPiece = useCallback(
+    ({ square }: PieceHandlerArgs) => !pendingPromotion && square === pieceSquare,
+    [pieceSquare, pendingPromotion],
+  );
+
+  const handlePieceDrag = useCallback(
+    ({ square }: PieceHandlerArgs) => {
+      if (!autoSelect && square === pieceSquare) setSelectedSquare(square);
+    },
+    [autoSelect, pieceSquare],
+  );
+
+  const handlePieceDragCancel = useCallback(() => {
+    if (!autoSelect) setSelectedSquare(null);
+  }, [autoSelect]);
+
   return {
     fen,
     pieceSquare,
     selectedSquare: effectiveSelected,
     legalTargets,
     handleSquareClick,
+    handleDrop,
+    canDragPiece,
+    handlePieceDrag,
+    handlePieceDragCancel,
     pendingPromotion,
     confirmPromotion,
     cancelPromotion,
