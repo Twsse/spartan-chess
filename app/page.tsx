@@ -8,7 +8,7 @@ import { StatusBanner } from "@/components/status-banner";
 import { GameControls } from "@/components/game-controls";
 import { GameSetup } from "@/components/game-setup";
 import { MaterialIndicator } from "@/components/material-indicator";
-import { materialDiff } from "@/lib/material";
+import { materialDiff, capturedPieces } from "@/lib/material";
 import { occupiedSquares } from "@/lib/fen";
 import { PROMOTION_PIECE_LETTERS } from "@/lib/spartan-pieces";
 import { useFitSquare } from "@/lib/use-fit-square";
@@ -84,6 +84,7 @@ export default function Home() {
   }
 
   const whiteAdvantage = fen ? materialDiff(fen) : 0;
+  const captured = fen ? capturedPieces(fen) : { white: [], black: [] };
   const topColor = orientation === "white" ? "black" : "white";
   const bottomColor = orientation;
 
@@ -102,7 +103,10 @@ export default function Home() {
         style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
       >
         <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-1">
-          <MaterialIndicator advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage} />
+          <MaterialIndicator
+            advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage}
+            captured={captured[topColor]}
+          />
           <div ref={slotRef} className="flex min-h-0 flex-1 items-center justify-center">
             {fen ? (
               <div className="relative" style={{ width: boardSize, height: boardSize }}>
@@ -158,6 +162,7 @@ export default function Home() {
           </div>
           <MaterialIndicator
             advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
+            captured={captured[bottomColor]}
           />
         </div>
         {fen ? (
