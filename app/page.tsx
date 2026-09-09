@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { useGame } from "@/lib/game-context";
 import { boardPieces } from "@/components/spartan-pieces";
@@ -11,6 +11,8 @@ import { MaterialIndicator } from "@/components/material-indicator";
 import { materialDiff } from "@/lib/material";
 import { occupiedSquares } from "@/lib/fen";
 import { PROMOTION_PIECE_LETTERS } from "@/lib/spartan-pieces";
+import { useFitSquare } from "@/lib/use-fit-square";
+import { useViewportFitHeight } from "@/lib/use-viewport-fit-height";
 
 const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
 const SELECTED_SQUARE_STYLE = { backgroundColor: "rgba(196, 148, 68, 0.55)" };
@@ -36,6 +38,8 @@ export default function Home() {
     canUndo,
     handleDrop,
     canDragPiece,
+    handlePieceDrag,
+    handlePieceDragCancel,
     selectedSquare,
     legalTargets,
     handleSquareClick,
@@ -48,18 +52,8 @@ export default function Home() {
     handleUndo,
   } = useGame();
   const [boardFlipped, setBoardFlipped] = useState(false);
-  const boardWrapRef = useRef<HTMLDivElement>(null);
-  const [boardHeight, setBoardHeight] = useState<number>();
-
-  useEffect(() => {
-    const el = boardWrapRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => {
-      setBoardHeight(entry.contentRect.height);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const { slotRef, size: boardSize } = useFitSquare();
+  const fitHeight = useViewportFitHeight();
 
   const baseOrientation = playerColor ?? "white";
   const orientation = boardFlipped
@@ -94,81 +88,90 @@ export default function Home() {
   const bottomColor = orientation;
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-4 px-3 py-6 sm:px-4 sm:py-10">
-      <StatusBanner
-        loading={!fen}
-        thinking={botThinking}
-        check={isCheck && !gameOverText}
-        status={status}
-      />
+    <div
+      className="flex min-h-0 flex-col items-center gap-2 overflow-hidden px-3 py-3 sm:px-4 sm:py-4"
+      style={{ height: fitHeight }}
+    >
       {gameOverText ? (
-        <div className="rounded-lg border border-panel-border bg-panel px-5 py-3 text-center text-base font-semibold text-foreground shadow-sm">
+        <div className="shrink-0 rounded-lg border border-panel-border bg-panel px-5 py-2 text-center text-base font-semibold text-foreground shadow-sm">
           {gameOverText}
         </div>
       ) : null}
-      <div className="flex w-full max-w-[720px] flex-col items-center gap-4 sm:flex-row sm:items-start sm:justify-center">
-        <div ref={boardWrapRef} className="flex w-full max-w-[560px] flex-col gap-1">
+      <div
+        className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center"
+        style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
+      >
+        <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-1">
           <MaterialIndicator advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage} />
-          {fen ? (
-            <div className="relative">
-              <Chessboard
-                options={{
-                  position: fen,
-                  pieces: boardPieces,
-                  onPieceDrop: handleDrop,
-                  onSquareClick: handleSquareClick,
-                  canDragPiece,
-                  boardOrientation: orientation,
-                  lightSquareStyle: { backgroundColor: "#e8dfcf" },
-                  darkSquareStyle: { backgroundColor: "#a9713f" },
-                  squareStyles,
-                }}
-              />
-              {pendingPromotion ? (
-                <div
-                  className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
-                  onClick={cancelPromotion}
-                >
+          <div ref={slotRef} className="flex min-h-0 flex-1 items-center justify-center">
+            {fen ? (
+              <div className="relative" style={{ width: boardSize, height: boardSize }}>
+                <Chessboard
+                  options={{
+                    position: fen,
+                    pieces: boardPieces,
+                    onPieceDrop: handleDrop,
+                    onSquareClick: handleSquareClick,
+                    canDragPiece,
+                    onPieceDrag: handlePieceDrag,
+                    onPieceDragCancel: handlePieceDragCancel,
+                    boardOrientation: orientation,
+                    lightSquareStyle: { backgroundColor: "#e8dfcf" },
+                    darkSquareStyle: { backgroundColor: "#a9713f" },
+                    squareStyles,
+                  }}
+                />
+                {pendingPromotion ? (
                   <div
-                    className="flex gap-2 rounded-lg border border-panel-border bg-panel p-3 shadow-lg"
-                    onClick={(e) => e.stopPropagation()}
+                    className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
+                    onClick={cancelPromotion}
                   >
-                    {pendingPromotion.options.map((option) => {
-                      const color = playerColor === "white" ? "w" : "b";
-                      const pieceCode = `${color}${PROMOTION_PIECE_LETTERS[option] ?? option.toUpperCase()}`;
-                      const PieceIcon = boardPieces[pieceCode];
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          onClick={() => confirmPromotion(option)}
-                          style={{ backgroundColor: "#e8dfcf" }}
-                          className="flex h-14 w-14 items-center justify-center rounded-md border border-panel-border hover:border-bronze"
-                        >
-                          {PieceIcon ? <PieceIcon /> : option}
-                        </button>
-                      );
-                    })}
+                    <div
+                      className="flex gap-2 rounded-lg border border-panel-border bg-panel p-3 shadow-lg"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {pendingPromotion.options.map((option) => {
+                        const color = playerColor === "white" ? "w" : "b";
+                        const pieceCode = `${color}${PROMOTION_PIECE_LETTERS[option] ?? option.toUpperCase()}`;
+                        const PieceIcon = boardPieces[pieceCode];
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => confirmPromotion(option)}
+                            style={{ backgroundColor: "#e8dfcf" }}
+                            className="flex h-14 w-14 items-center justify-center rounded-md border border-panel-border hover:border-bronze"
+                          >
+                            {PieceIcon ? <PieceIcon /> : option}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="flex aspect-square w-full animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted">
-              Initializing engine…
-            </div>
-          )}
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex aspect-square w-full animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted">
+                Initializing engine…
+              </div>
+            )}
+          </div>
           <MaterialIndicator
             advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
           />
         </div>
         {fen ? (
-          <div
-            className="flex w-full max-w-[560px] flex-col gap-3 sm:max-w-[200px] sm:shrink-0"
-            style={boardHeight ? { height: boardHeight } : undefined}
-          >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-3 text-sm">
-              <h2 className="mb-2 shrink-0 font-display text-base text-foreground">Moves</h2>
+          <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-2 sm:w-[200px] sm:self-center">
+            <div className="shrink-0">
+              <StatusBanner
+                loading={!fen}
+                thinking={botThinking}
+                check={isCheck && !gameOverText}
+                status={status}
+              />
+            </div>
+            <div className="flex h-32 shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm">
+              <h2 className="mb-1 shrink-0 font-display text-sm text-foreground">Moves</h2>
               {moves.length === 0 ? (
                 <p className="text-muted">No moves yet</p>
               ) : (

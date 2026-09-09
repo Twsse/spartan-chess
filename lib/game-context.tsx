@@ -54,6 +54,8 @@ interface GameContextValue {
   canUndo: boolean;
   handleDrop: (args: PieceDropHandlerArgs) => boolean;
   canDragPiece: (args: PieceHandlerArgs) => boolean;
+  handlePieceDrag: (args: PieceHandlerArgs) => void;
+  handlePieceDragCancel: () => void;
   selectedSquare: string | null;
   legalTargets: string[];
   handleSquareClick: (args: SquareHandlerArgs) => void;
@@ -85,19 +87,26 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const resignedRef = useRef(false);
+  const playerColorRef = useRef<PlayerColor | null>(null);
+  useEffect(() => {
+    playerColorRef.current = playerColor;
+  }, [playerColor]);
 
   const lastMove = uciMoves.length > 0 ? parseUci(uciMoves[uciMoves.length - 1]) : null;
 
-  const isOwnPiece = useCallback(
-    (pieceType: string) => {
-      const board = boardRef.current;
-      if (!board || !playerColor) return false;
-      const isWhitePiece = pieceType.startsWith("w");
-      const isPlayerPiece = (playerColor === "white") === isWhitePiece;
-      return board.turn() === isWhitePiece && isPlayerPiece;
-    },
-    [playerColor],
-  );
+  // Reads playerColor via a ref (not the closed-over state) and takes no dependencies, so
+  // this function's identity never changes. react-chessboard memoizes its internal drag-start
+  // handler on unrelated deps (the board position, not this callback), so it can keep calling
+  // a stale copy of onPieceDrag across renders — reading live state through a ref, rather than
+  // relying on getting a fresh closure, is what keeps drag-start's own-piece check correct.
+  const isOwnPiece = useCallback((pieceType: string) => {
+    const board = boardRef.current;
+    const playerColor = playerColorRef.current;
+    if (!board || !playerColor) return false;
+    const isWhitePiece = pieceType.startsWith("w");
+    const isPlayerPiece = (playerColor === "white") === isWhitePiece;
+    return board.turn() === isWhitePiece && isPlayerPiece;
+  }, []);
 
   const [legalTargets, setLegalTargets] = useState<string[]>([]);
 
@@ -243,6 +252,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [botThinking, resignedText, isOwnPiece],
   );
 
+  const handlePieceDrag = useCallback(
+    ({ piece, square }: PieceHandlerArgs) => {
+      if (isOwnPiece(piece.pieceType)) setSelectedSquare(square);
+    },
+    [isOwnPiece],
+  );
+
+  const handlePieceDragCancel = useCallback(() => {
+    setSelectedSquare(null);
+  }, []);
+
   const handleSquareClick = useCallback(
     ({ piece, square }: SquareHandlerArgs) => {
       const board = boardRef.current;
@@ -378,6 +398,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         canUndo: moves.length > 0 && !botThinking && !resignedText,
         handleDrop,
         canDragPiece,
+        handlePieceDrag,
+        handlePieceDragCancel,
         selectedSquare,
         legalTargets,
         handleSquareClick,

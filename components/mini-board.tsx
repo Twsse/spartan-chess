@@ -28,8 +28,20 @@ type MiniBoardProps = MiniBoardOptions & {
 
 /** A board showing a single interactive Spartan piece, for the movement tutorial. */
 export function MiniBoard({ setup, starSquare, ...options }: MiniBoardProps) {
-  const { fen, pieceSquare, selectedSquare, legalTargets, handleSquareClick, pendingPromotion, confirmPromotion, cancelPromotion } =
-    useMiniBoard(setup, options);
+  const {
+    fen,
+    pieceSquare,
+    selectedSquare,
+    legalTargets,
+    handleSquareClick,
+    handleDrop,
+    canDragPiece,
+    handlePieceDrag,
+    handlePieceDragCancel,
+    pendingPromotion,
+    confirmPromotion,
+    cancelPromotion,
+  } = useMiniBoard(setup, options);
 
   if (!fen) {
     return (
@@ -58,7 +70,10 @@ export function MiniBoard({ setup, starSquare, ...options }: MiniBoardProps) {
         options={{
           position: fen,
           pieces: boardPieces,
-          allowDragging: false,
+          onPieceDrop: handleDrop,
+          canDragPiece,
+          onPieceDrag: handlePieceDrag,
+          onPieceDragCancel: handlePieceDragCancel,
           boardOrientation: "black",
           onSquareClick: ({ square }) => handleSquareClick(square),
           lightSquareStyle: { backgroundColor: "#e8dfcf" },
