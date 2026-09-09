@@ -20,6 +20,18 @@ export default function PiecesPage() {
 
       <PieceGuideGrid />
 
+      <div className="flex flex-col items-start gap-2 rounded-lg border border-panel-border bg-panel p-4">
+        <p className="text-sm text-foreground">
+          Want to practice how each piece moves, one at a time?
+        </p>
+        <a
+          href="/tutorial"
+          className="rounded-full bg-bronze px-4 py-1.5 text-sm font-medium text-bronze-contrast transition-colors hover:bg-bronze/90"
+        >
+          Try the interactive tutorial
+        </a>
+      </div>
+
       <p className="text-xs text-muted">
         Piece values, used by the in-game material-advantage indicator: Hoplite 1, Lieutenant 3,
         Captain 3, General 7, Warlord 8, King 2 each. The full Spartan army totals 39 points —
