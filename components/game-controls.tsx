@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export function IconButton({
   label,
@@ -93,6 +93,46 @@ function FlipIcon() {
   );
 }
 
+/**
+ * Resign button with an inline confirmation popover anchored above it, instead of a
+ * full-screen modal — the rest of the controls (and the board) stay clickable while it's open.
+ */
+function ResignControl({ onResign, disabled }: { onResign: () => void; disabled: boolean }) {
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <div className="relative">
+      <IconButton label="Resign" onClick={() => setConfirming(true)} disabled={disabled}>
+        <ResignIcon />
+      </IconButton>
+      {confirming ? (
+        <div className="absolute bottom-full left-1/2 z-20 mb-2 w-52 -translate-x-1/2 rounded-lg border border-panel-border bg-panel p-3 text-center shadow-lg">
+          <p className="mb-3 text-sm font-medium text-foreground">Are you sure you want to resign?</p>
+          <div className="flex justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="flex-1 rounded-full border border-panel-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-sand"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirming(false);
+                onResign();
+              }}
+              className="flex-1 rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-danger-contrast transition-colors hover:bg-danger-dark"
+            >
+              Resign
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 type GameControlsProps = {
   gameOver: boolean;
   onNewBot: () => void;
@@ -132,9 +172,7 @@ export function GameControls({
         </>
       ) : (
         <>
-          <IconButton label="Resign" onClick={onResign} disabled={resignDisabled}>
-            <ResignIcon />
-          </IconButton>
+          <ResignControl onResign={onResign} disabled={resignDisabled} />
           <IconButton label="Undo" onClick={onUndo} disabled={undoDisabled}>
             <UndoIcon />
           </IconButton>

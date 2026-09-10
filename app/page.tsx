@@ -6,7 +6,6 @@ import { useGame } from "@/lib/game-context";
 import { boardPieces } from "@/components/spartan-pieces";
 import { StatusBanner } from "@/components/status-banner";
 import { GameControls } from "@/components/game-controls";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { GameSetup } from "@/components/game-setup";
 import { MaterialIndicator } from "@/components/material-indicator";
 import { materialDiff, capturedPieces } from "@/lib/material";
@@ -57,7 +56,6 @@ export default function Home() {
     handleUndo,
   } = useGame();
   const [boardFlipped, setBoardFlipped] = useState(false);
-  const [confirmingResign, setConfirmingResign] = useState(false);
   const { slotRef, size: boardSize } = useFitSquare();
   const fitHeight = useViewportFitHeight();
 
@@ -206,7 +204,7 @@ export default function Home() {
                 gameOver={!!gameOverText}
                 onNewBot={handleReset}
                 onRematch={startGame}
-                onResign={() => setConfirmingResign(true)}
+                onResign={handleResign}
                 resignDisabled={!!gameOverText}
                 onUndo={handleUndo}
                 undoDisabled={!canUndo}
@@ -224,17 +222,6 @@ export default function Home() {
           </div>
         ) : null}
       </div>
-      {confirmingResign ? (
-        <ConfirmDialog
-          message="Are you sure you want to resign?"
-          confirmLabel="Resign"
-          onConfirm={() => {
-            handleResign();
-            setConfirmingResign(false);
-          }}
-          onCancel={() => setConfirmingResign(false)}
-        />
-      ) : null}
     </div>
   );
 }
