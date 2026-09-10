@@ -13,6 +13,9 @@
   --play: #2f7d4f;
   --play-dark: #256640;
   --play-contrast: #fdf8f0;
+  --danger: #b3402e;
+  --danger-dark: #8f3324;
+  --danger-contrast: #fdf8f0;
 }
 
 @theme inline {
@@ -28,6 +31,9 @@
   --color-play: var(--play);
   --color-play-dark: var(--play-dark);
   --color-play-contrast: var(--play-contrast);
+  --color-danger: var(--danger);
+  --color-danger-dark: var(--danger-dark);
+  --color-danger-contrast: var(--danger-contrast);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-cinzel);
@@ -47,6 +53,9 @@
     --play: #3f9f68;
     --play-dark: #2f7d4f;
     --play-contrast: #f1e9dc;
+    --danger: #cf5a44;
+    --danger-dark: #b3402e;
+    --danger-contrast: #201b16;
   }
 }
 

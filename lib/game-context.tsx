@@ -51,6 +51,8 @@ interface GameContextValue {
   sideChoice: SideChoice;
   setSideChoice: (choice: SideChoice) => void;
   moves: string[];
+  /** Bumped whenever a game starts; use as the Chessboard's `key` to force a clean remount. */
+  boardKey: number;
   gameOverText: string | null;
   isCheck: boolean;
   lastMove: LastMove | null;
@@ -83,6 +85,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [botThinking, setBotThinking] = useState(false);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
   const [sideChoice, setSideChoice] = useState<SideChoice>("white");
+  const [boardKey, setBoardKey] = useState(0);
   const [moves, setMoves] = useState<string[]>([]);
   const [uciMoves, setUciMoves] = useState<string[]>([]);
   const [gameOverText, setGameOverText] = useState<string | null>(null);
@@ -337,6 +340,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setSelectedSquare(null);
     refreshStatus(board);
     setPlayerColor(color);
+    // Force a clean remount of the Chessboard: react-chessboard can otherwise hang on to
+    // drag-start handlers bound during the previous render pass (e.g. from before playerColor
+    // was set on the very first game), leaving the first drag of a new game unresponsive until
+    // some other interaction (like a click) forces it to pick up the latest closures.
+    setBoardKey((k) => k + 1);
     void triggerBotMove(board, color);
   }, [refreshStatus, resetEngine, triggerBotMove, sideChoice]);
 
@@ -397,6 +405,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         sideChoice,
         setSideChoice,
         moves,
+        boardKey,
         gameOverText: resignedText ?? gameOverText,
         isCheck,
         lastMove,
