@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { defaultPieces } from "react-chessboard";
 import type { DifficultyLevel } from "@/lib/engine-client";
-import { IconButton, ICON_PROPS } from "@/components/game-controls";
+import type { SideChoice } from "@/lib/game-context";
+import { ICON_PROPS } from "@/components/game-controls";
 import { boardPieces } from "@/components/spartan-pieces";
 
 const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
@@ -18,14 +20,51 @@ function RandomIcon() {
   );
 }
 
+function SideOption({
+  label,
+  selected,
+  onClick,
+  children,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      aria-label={label}
+      title={label}
+      className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+        selected
+          ? "border-bronze bg-bronze text-bronze-contrast"
+          : "border-panel-border text-foreground hover:bg-sand"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 type GameSetupProps = {
   difficulty: DifficultyLevel;
   setDifficulty: (level: DifficultyLevel) => void;
-  onStart: (color: "white" | "black") => void;
+  sideChoice: SideChoice;
+  setSideChoice: (choice: SideChoice) => void;
+  onPlay: () => void;
 };
 
-/** Sidebar setup box: difficulty pills, then white / random / black to start. */
-export function GameSetup({ difficulty, setDifficulty, onStart }: GameSetupProps) {
+/** Sidebar setup box: difficulty pills, side selection, then a Play button that starts the game. */
+export function GameSetup({
+  difficulty,
+  setDifficulty,
+  sideChoice,
+  setSideChoice,
+  onPlay,
+}: GameSetupProps) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-panel-border bg-panel p-3">
       <div className="flex gap-2">
@@ -46,19 +85,23 @@ export function GameSetup({ difficulty, setDifficulty, onStart }: GameSetupProps
         ))}
       </div>
       <div className="flex items-center justify-center gap-2">
-        <IconButton label="Play as White" onClick={() => onStart("white")}>
+        <SideOption label="Play as White" selected={sideChoice === "white"} onClick={() => setSideChoice("white")}>
           <span className="block h-6 w-6">{defaultPieces.wP({})}</span>
-        </IconButton>
-        <IconButton
-          label="Random side"
-          onClick={() => onStart(Math.random() < 0.5 ? "white" : "black")}
-        >
+        </SideOption>
+        <SideOption label="Random side" selected={sideChoice === "random"} onClick={() => setSideChoice("random")}>
           <RandomIcon />
-        </IconButton>
-        <IconButton label="Play as Spartan" onClick={() => onStart("black")}>
+        </SideOption>
+        <SideOption label="Play as Spartan" selected={sideChoice === "black"} onClick={() => setSideChoice("black")}>
           <span className="block h-6 w-6">{boardPieces.bH({})}</span>
-        </IconButton>
+        </SideOption>
       </div>
+      <button
+        type="button"
+        onClick={onPlay}
+        className="rounded-lg bg-play py-3 text-base font-semibold text-play-contrast shadow-sm transition-colors hover:bg-play-dark"
+      >
+        Play
+      </button>
     </div>
   );
 }

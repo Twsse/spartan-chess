@@ -62,6 +62,17 @@ function ResignIcon() {
   );
 }
 
+function RematchIcon() {
+  return (
+    <svg {...ICON_PROPS} aria-hidden="true">
+      <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+      <path d="M21 3v5h-5" />
+      <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+      <path d="M3 21v-5h5" />
+    </svg>
+  );
+}
+
 function UndoIcon() {
   return (
     <svg {...ICON_PROPS} aria-hidden="true">
@@ -83,7 +94,9 @@ function FlipIcon() {
 }
 
 type GameControlsProps = {
-  onNewGame: () => void;
+  gameOver: boolean;
+  onNewBot: () => void;
+  onRematch: () => void;
   onResign: () => void;
   resignDisabled: boolean;
   onUndo: () => void;
@@ -91,9 +104,15 @@ type GameControlsProps = {
   onFlip: () => void;
 };
 
-/** Compact icon control panel: new game, resign, undo, flip board — in order of how often each is used. */
+/**
+ * Compact icon control panel. Mid-game: resign, undo, flip. Once the game has ended
+ * (resignation or otherwise), resign/undo are replaced with "new bot" (back to setup)
+ * and "rematch" (same difficulty/side, start immediately).
+ */
 export function GameControls({
-  onNewGame,
+  gameOver,
+  onNewBot,
+  onRematch,
   onResign,
   resignDisabled,
   onUndo,
@@ -102,15 +121,25 @@ export function GameControls({
 }: GameControlsProps) {
   return (
     <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
-      <IconButton label="New game" onClick={onNewGame}>
-        <NewGameIcon />
-      </IconButton>
-      <IconButton label="Resign" onClick={onResign} disabled={resignDisabled}>
-        <ResignIcon />
-      </IconButton>
-      <IconButton label="Undo" onClick={onUndo} disabled={undoDisabled}>
-        <UndoIcon />
-      </IconButton>
+      {gameOver ? (
+        <>
+          <IconButton label="New bot" onClick={onNewBot}>
+            <NewGameIcon />
+          </IconButton>
+          <IconButton label="Rematch" onClick={onRematch}>
+            <RematchIcon />
+          </IconButton>
+        </>
+      ) : (
+        <>
+          <IconButton label="Resign" onClick={onResign} disabled={resignDisabled}>
+            <ResignIcon />
+          </IconButton>
+          <IconButton label="Undo" onClick={onUndo} disabled={undoDisabled}>
+            <UndoIcon />
+          </IconButton>
+        </>
+      )}
       <IconButton label="Flip board" onClick={onFlip}>
         <FlipIcon />
       </IconButton>

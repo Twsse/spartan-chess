@@ -31,6 +31,8 @@ export default function Home() {
     botThinking,
     difficulty,
     setDifficulty,
+    sideChoice,
+    setSideChoice,
     moves,
     gameOverText,
     isCheck,
@@ -62,14 +64,6 @@ export default function Home() {
       : "white"
     : baseOrientation;
 
-  const confirmedReset = () => {
-    const gameInProgress = playerColor !== null && moves.length > 0 && !gameOverText;
-    if (gameInProgress && !window.confirm("Start a new game? This will end the current one.")) {
-      return;
-    }
-    handleReset();
-  };
-
   const occupied = fen ? occupiedSquares(fen) : new Set<string>();
   const squareStyles: Record<string, React.CSSProperties> = {};
   if (lastMove) {
@@ -93,11 +87,6 @@ export default function Home() {
       className="flex min-h-0 flex-col items-center gap-2 overflow-hidden px-3 py-3 sm:px-4 sm:py-4"
       style={{ height: fitHeight }}
     >
-      {gameOverText ? (
-        <div className="shrink-0 rounded-lg border border-panel-border bg-panel px-5 py-2 text-center text-base font-semibold text-foreground shadow-sm">
-          {gameOverText}
-        </div>
-      ) : null}
       <div
         className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center"
         style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
@@ -193,7 +182,9 @@ export default function Home() {
             </div>
             {playerColor ? (
               <GameControls
-                onNewGame={confirmedReset}
+                gameOver={!!gameOverText}
+                onNewBot={handleReset}
+                onRematch={startGame}
                 onResign={handleResign}
                 resignDisabled={!!gameOverText}
                 onUndo={handleUndo}
@@ -201,7 +192,13 @@ export default function Home() {
                 onFlip={() => setBoardFlipped((f) => !f)}
               />
             ) : (
-              <GameSetup difficulty={difficulty} setDifficulty={setDifficulty} onStart={startGame} />
+              <GameSetup
+                difficulty={difficulty}
+                setDifficulty={setDifficulty}
+                sideChoice={sideChoice}
+                setSideChoice={setSideChoice}
+                onPlay={startGame}
+              />
             )}
           </div>
         ) : null}

@@ -17,6 +17,7 @@ import { DIFFICULTY_PRESETS, Engine, type DifficultyLevel } from "@/lib/engine-c
 const VARIANT = "spartan";
 
 type PlayerColor = "white" | "black";
+export type SideChoice = PlayerColor | "random";
 type LastMove = { from: string; to: string };
 type PendingPromotion = { sourceSquare: string; targetSquare: string; options: string[] };
 
@@ -47,6 +48,8 @@ interface GameContextValue {
   botThinking: boolean;
   difficulty: DifficultyLevel;
   setDifficulty: (level: DifficultyLevel) => void;
+  sideChoice: SideChoice;
+  setSideChoice: (choice: SideChoice) => void;
   moves: string[];
   gameOverText: string | null;
   isCheck: boolean;
@@ -62,7 +65,7 @@ interface GameContextValue {
   pendingPromotion: PendingPromotion | null;
   confirmPromotion: (option: string) => void;
   cancelPromotion: () => void;
-  startGame: (color: PlayerColor) => void;
+  startGame: () => void;
   handleReset: () => void;
   handleResign: () => void;
   handleUndo: () => void;
@@ -79,6 +82,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
   const [botThinking, setBotThinking] = useState(false);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
+  const [sideChoice, setSideChoice] = useState<SideChoice>("white");
   const [moves, setMoves] = useState<string[]>([]);
   const [uciMoves, setUciMoves] = useState<string[]>([]);
   const [gameOverText, setGameOverText] = useState<string | null>(null);
@@ -317,25 +321,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
     engineRef.current = new Engine();
   }, []);
 
-  const startGame = useCallback(
-    (color: PlayerColor) => {
-      const board = boardRef.current;
-      if (!board) return;
-      resetEngine();
-      board.reset();
-      setFen(board.fen());
-      setMoves([]);
-      setUciMoves([]);
-      resignedRef.current = false;
-      setResignedText(null);
-      setPendingPromotion(null);
-      setSelectedSquare(null);
-      refreshStatus(board);
-      setPlayerColor(color);
-      void triggerBotMove(board, color);
-    },
-    [refreshStatus, resetEngine, triggerBotMove],
-  );
+  const startGame = useCallback(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const color: PlayerColor =
+      sideChoice === "random" ? (Math.random() < 0.5 ? "white" : "black") : sideChoice;
+    resetEngine();
+    board.reset();
+    setFen(board.fen());
+    setMoves([]);
+    setUciMoves([]);
+    resignedRef.current = false;
+    setResignedText(null);
+    setPendingPromotion(null);
+    setSelectedSquare(null);
+    refreshStatus(board);
+    setPlayerColor(color);
+    void triggerBotMove(board, color);
+  }, [refreshStatus, resetEngine, triggerBotMove, sideChoice]);
 
   const handleReset = useCallback(() => {
     setPlayerColor(null);
@@ -391,6 +394,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         botThinking,
         difficulty,
         setDifficulty,
+        sideChoice,
+        setSideChoice,
         moves,
         gameOverText: resignedText ?? gameOverText,
         isCheck,
