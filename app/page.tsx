@@ -95,15 +95,19 @@ export default function Home() {
         className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center"
         style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
       >
-        <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-1">
-          <div style={{ width: boardSize }} className="mx-auto">
-            <MaterialIndicator
-              name={nameFor(topColor)}
-              advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage}
-              captured={captured[topColor]}
-            />
-          </div>
-          <div ref={slotRef} className="flex min-h-0 flex-1 items-center justify-center">
+        <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
+          {/* Sizing probe: reports the full available area to useFitSquare without taking up
+              layout space itself, so the visible content below can hug the board tightly and
+              be centered as a group instead of being pushed apart by leftover flex space. */}
+          <div ref={slotRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="flex h-full flex-col items-center justify-center gap-1">
+            <div style={{ width: boardSize }}>
+              <MaterialIndicator
+                name={nameFor(topColor)}
+                advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage}
+                captured={captured[topColor]}
+              />
+            </div>
             {fen ? (
               <div className="relative" style={{ width: boardSize, height: boardSize }}>
                 <Chessboard
@@ -151,17 +155,20 @@ export default function Home() {
                 ) : null}
               </div>
             ) : (
-              <div className="flex aspect-square w-full animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted">
+              <div
+                className="flex animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted"
+                style={{ width: boardSize, height: boardSize }}
+              >
                 Initializing engine…
               </div>
             )}
-          </div>
-          <div style={{ width: boardSize }} className="mx-auto">
-            <MaterialIndicator
-              name={nameFor(bottomColor)}
-              advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
-              captured={captured[bottomColor]}
-            />
+            <div style={{ width: boardSize }}>
+              <MaterialIndicator
+                name={nameFor(bottomColor)}
+                advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
+                captured={captured[bottomColor]}
+              />
+            </div>
           </div>
         </div>
         {fen ? (
