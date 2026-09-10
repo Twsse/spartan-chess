@@ -96,11 +96,13 @@ export default function Home() {
         style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
       >
         <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-1">
-          <MaterialIndicator
-            name={nameFor(topColor)}
-            advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage}
-            captured={captured[topColor]}
-          />
+          <div style={{ width: boardSize }} className="mx-auto">
+            <MaterialIndicator
+              name={nameFor(topColor)}
+              advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage}
+              captured={captured[topColor]}
+            />
+          </div>
           <div ref={slotRef} className="flex min-h-0 flex-1 items-center justify-center">
             {fen ? (
               <div className="relative" style={{ width: boardSize, height: boardSize }}>
@@ -154,11 +156,13 @@ export default function Home() {
               </div>
             )}
           </div>
-          <MaterialIndicator
-            name={nameFor(bottomColor)}
-            advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
-            captured={captured[bottomColor]}
-          />
+          <div style={{ width: boardSize }} className="mx-auto">
+            <MaterialIndicator
+              name={nameFor(bottomColor)}
+              advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
+              captured={captured[bottomColor]}
+            />
+          </div>
         </div>
         {fen ? (
           <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-2 sm:w-[200px] sm:self-center">
