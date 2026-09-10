@@ -13,6 +13,13 @@ export type EngineDifficulty = {
 
 export type DifficultyLevel = "easy" | "medium" | "hard";
 
+/** Human-readable label for each difficulty, used for the setup pills and the bot's display name. */
+export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
 /** Preset difficulty/strength mappings, selectable before a game starts. */
 export const DIFFICULTY_PRESETS: Record<DifficultyLevel, EngineDifficulty> = {
   easy: { elo: 1320, movetimeMs: 500 },

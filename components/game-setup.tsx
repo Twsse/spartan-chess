@@ -1,15 +1,9 @@
 import type { ReactNode } from "react";
 import { defaultPieces } from "react-chessboard";
-import type { DifficultyLevel } from "@/lib/engine-client";
+import { DIFFICULTY_LABELS, type DifficultyLevel } from "@/lib/engine-client";
 import type { SideChoice } from "@/lib/game-context";
 import { ICON_PROPS } from "@/components/game-controls";
 import { boardPieces } from "@/components/spartan-pieces";
-
-const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard",
-};
 
 function RandomIcon() {
   return (

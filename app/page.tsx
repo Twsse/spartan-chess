@@ -11,6 +11,7 @@ import { MaterialIndicator } from "@/components/material-indicator";
 import { materialDiff, capturedPieces } from "@/lib/material";
 import { occupiedSquares } from "@/lib/fen";
 import { PROMOTION_PIECE_LETTERS } from "@/lib/spartan-pieces";
+import { DIFFICULTY_LABELS } from "@/lib/engine-client";
 import { useFitSquare } from "@/lib/use-fit-square";
 import { useViewportFitHeight } from "@/lib/use-viewport-fit-height";
 
@@ -81,6 +82,9 @@ export default function Home() {
   const captured = fen ? capturedPieces(fen) : { white: [], black: [] };
   const topColor = orientation === "white" ? "black" : "white";
   const bottomColor = orientation;
+  const botName = `${DIFFICULTY_LABELS[difficulty]} Bot`;
+  const nameFor = (color: "white" | "black") =>
+    playerColor ? (color === playerColor ? "You" : botName) : undefined;
 
   return (
     <div
@@ -93,6 +97,7 @@ export default function Home() {
       >
         <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-1">
           <MaterialIndicator
+            name={nameFor(topColor)}
             advantage={topColor === "white" ? whiteAdvantage : -whiteAdvantage}
             captured={captured[topColor]}
           />
@@ -150,6 +155,7 @@ export default function Home() {
             )}
           </div>
           <MaterialIndicator
+            name={nameFor(bottomColor)}
             advantage={bottomColor === "white" ? whiteAdvantage : -whiteAdvantage}
             captured={captured[bottomColor]}
           />

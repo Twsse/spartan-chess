@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Cinzel, Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { GameProvider } from "@/lib/game-context";
 import "./globals.css";
 
@@ -36,7 +35,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <GameProvider>
           <SiteHeader />
           <main className="flex flex-1 flex-col">{children}</main>
-          <SiteFooter />
         </GameProvider>
       </body>
     </html>

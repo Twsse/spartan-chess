@@ -18,8 +18,14 @@ export function SiteHeader() {
   return (
     <header className="border-b border-panel-border bg-panel/60 backdrop-blur-sm">
       <div className="mx-auto flex w-full max-w-[960px] flex-col items-center gap-2 px-4 py-4 sm:flex-row sm:justify-between">
-        <Link href="/" className="font-display text-xl tracking-wide text-foreground sm:text-2xl">
+        <Link
+          href="/"
+          className="flex flex-wrap items-baseline gap-x-2 font-display text-xl tracking-wide text-foreground sm:text-2xl"
+        >
           Spartan Chess
+          <span className="font-sans text-xs font-normal tracking-normal text-muted sm:text-sm">
+            by Steven Streetman
+          </span>
         </Link>
         <nav className="flex gap-1 rounded-full border border-panel-border bg-panel p-1">
           {NAV_LINKS.map((link) => {
