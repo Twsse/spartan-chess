@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spartan Chess
 
-## Getting Started
+A browser-based implementation of Spartan chess — a chess variant with different starting armies (Persians vs. Spartans) and unique pieces like the Hoplite, Warlord, and General — playable against a bot, entirely client-side.
 
-First, run the development server:
+**Play it here:** https://spartan-chess.vercel.app
+
+## What's going on under the hood
+
+There's no backend — everything runs as WASM/JS in your browser:
+
+- **[Fairy-Stockfish](https://github.com/ianfab/Fairy-Stockfish)**, compiled to WASM, handles all the rules and game state (`ffish-es6`). Spartan chess is natively supported by Fairy-Stockfish, so no custom rules engine was needed.
+- The same Fairy-Stockfish build also provides the bot, running in a Web Worker so it doesn't block the UI, talked to over plain UCI commands.
+- **[react-chessboard](https://github.com/Clariity/react-chessboard)** renders the board. It's MIT-licensed, which mattered here: the engines above are GPL-3.0, and keeping them at arm's length (communicating over a message protocol instead of linking them into the app) meant the UI code didn't have to be GPL too.
+- The six Spartan pieces don't have standard chess art, so they're custom SVGs (used with permission — see below).
+
+Because everything runs in the browser, hosting this costs nothing — no server, no database, no API bills. Vercel's free tier serves the static files.
+
+## Features
+
+- Play against the bot at three difficulty levels
+- An interactive tutorial that teaches each Spartan piece's movement one at a time
+- A piece guide and rules page
+- Some history/background on Spartan chess and Sparta itself
+- Full mobile support
+
+## Running it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Note: the chess engine needs a secure context (HTTPS or localhost) to run at all, since it depends on `SharedArrayBuffer`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## License
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The app code here is MIT-licensed. The chess engines it talks to (`ffish-es6`, Fairy-Stockfish) are GPL-3.0 and run as separate processes, not linked into this code — see `CLAUDE.md` for the full reasoning. The Spartan piece artwork is used with permission from the artist.
