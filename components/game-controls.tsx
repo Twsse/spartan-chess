@@ -1,37 +1,4 @@
-import { useState, type ReactNode } from "react";
-
-export function IconButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="group/tip relative">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={label}
-        title={label}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-panel-border text-foreground transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-      >
-        {children}
-      </button>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-full z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 transition-opacity group-hover/tip:opacity-100"
-      >
-        {label}
-      </span>
-    </div>
-  );
-}
+import { useState } from "react";
 
 export const ICON_PROPS = {
   width: 16,
@@ -44,34 +11,8 @@ export const ICON_PROPS = {
   strokeLinejoin: "round" as const,
 };
 
-function ResignIcon() {
-  return (
-    <svg {...ICON_PROPS} aria-hidden="true">
-      <path d="M6 21V4" />
-      <path d="M6 4h11l-3 4 3 4H6" />
-    </svg>
-  );
-}
-
-function UndoIcon() {
-  return (
-    <svg {...ICON_PROPS} aria-hidden="true">
-      <path d="M9 14 4 9l5-5" />
-      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-    </svg>
-  );
-}
-
-function FlipIcon() {
-  return (
-    <svg {...ICON_PROPS} aria-hidden="true">
-      <path d="M17 2.1 21 6l-4 3.9" />
-      <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-      <path d="M7 21.9 3 18l4-3.9" />
-      <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-    </svg>
-  );
-}
+const BUTTON_BASE = "rounded-full px-3 py-1.5 text-sm font-medium transition-colors";
+const NEUTRAL_BUTTON = `${BUTTON_BASE} border border-panel-border text-foreground hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent`;
 
 /**
  * Resign button with an inline confirmation popover anchored above it, instead of a
@@ -82,9 +23,9 @@ function ResignControl({ onResign, disabled }: { onResign: () => void; disabled:
 
   return (
     <div className="relative">
-      <IconButton label="Resign" onClick={() => setConfirming(true)} disabled={disabled}>
-        <ResignIcon />
-      </IconButton>
+      <button type="button" onClick={() => setConfirming(true)} disabled={disabled} className={NEUTRAL_BUTTON}>
+        Resign
+      </button>
       {confirming ? (
         <div className="absolute bottom-full left-1/2 z-20 mb-2 w-52 -translate-x-1/2 rounded-lg border border-panel-border bg-panel p-3 text-center shadow-lg">
           <p className="mb-3 text-sm font-medium text-foreground">Are you sure you want to resign?</p>
@@ -125,9 +66,9 @@ type GameControlsProps = {
 };
 
 /**
- * Mid-game: resign, undo, flip (icons). Once the game has ended (resignation or otherwise),
- * those are replaced with labeled "New Bot" (back to setup) and "Rematch" (same
- * difficulty/side, start immediately) buttons — flip has no use once play has stopped.
+ * Mid-game: resign, undo, flip (labeled buttons). Once the game has ended (resignation or
+ * otherwise), those are replaced with "New Bot" (back to setup) and "Rematch" (same
+ * difficulty/side, start immediately) — flip has no use once play has stopped.
  */
 export function GameControls({
   gameOver,
@@ -142,11 +83,7 @@ export function GameControls({
   if (gameOver) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
-        <button
-          type="button"
-          onClick={onNewBot}
-          className="rounded-full border border-panel-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-sand"
-        >
+        <button type="button" onClick={onNewBot} className={NEUTRAL_BUTTON}>
           New Bot
         </button>
         <button
@@ -163,12 +100,12 @@ export function GameControls({
   return (
     <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
       <ResignControl onResign={onResign} disabled={resignDisabled} />
-      <IconButton label="Undo" onClick={onUndo} disabled={undoDisabled}>
-        <UndoIcon />
-      </IconButton>
-      <IconButton label="Flip board" onClick={onFlip}>
-        <FlipIcon />
-      </IconButton>
+      <button type="button" onClick={onUndo} disabled={undoDisabled} className={NEUTRAL_BUTTON}>
+        Undo
+      </button>
+      <button type="button" onClick={onFlip} className={NEUTRAL_BUTTON}>
+        Flip
+      </button>
     </div>
   );
 }

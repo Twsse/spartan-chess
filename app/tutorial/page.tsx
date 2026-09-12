@@ -271,7 +271,10 @@ export default function TutorialPage() {
           ) : null}
 
           {phase === "playing" ? (
-            <div ref={slotRef} className="flex min-h-0 w-full flex-1 items-center justify-center">
+            <div
+              ref={slotRef}
+              className="flex aspect-square min-h-0 w-full flex-1 items-center justify-center sm:aspect-auto"
+            >
               <div style={{ width: boardSize, height: boardSize }}>
                 <MiniBoard
                   setup={setup}
