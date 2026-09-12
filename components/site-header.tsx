@@ -27,14 +27,14 @@ export function SiteHeader() {
             by Steven Streetman
           </span>
         </Link>
-        <nav className="flex gap-1 rounded-full border border-panel-border bg-panel p-1">
+        <nav className="flex flex-wrap justify-center gap-1 rounded-full border border-panel-border bg-panel p-1">
           {NAV_LINKS.map((link) => {
             const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                   active
                     ? "bg-bronze text-bronze-contrast"
                     : "text-muted hover:bg-sand hover:text-foreground"
