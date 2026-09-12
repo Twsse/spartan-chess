@@ -44,31 +44,11 @@ export const ICON_PROPS = {
   strokeLinejoin: "round" as const,
 };
 
-function NewGameIcon() {
-  return (
-    <svg {...ICON_PROPS} aria-hidden="true">
-      <path d="M12 5v14" />
-      <path d="M5 12h14" />
-    </svg>
-  );
-}
-
 function ResignIcon() {
   return (
     <svg {...ICON_PROPS} aria-hidden="true">
       <path d="M6 21V4" />
       <path d="M6 4h11l-3 4 3 4H6" />
-    </svg>
-  );
-}
-
-function RematchIcon() {
-  return (
-    <svg {...ICON_PROPS} aria-hidden="true">
-      <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-      <path d="M21 3v5h-5" />
-      <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-      <path d="M3 21v-5h5" />
     </svg>
   );
 }
@@ -145,9 +125,9 @@ type GameControlsProps = {
 };
 
 /**
- * Compact icon control panel. Mid-game: resign, undo, flip. Once the game has ended
- * (resignation or otherwise), resign/undo are replaced with "new bot" (back to setup)
- * and "rematch" (same difficulty/side, start immediately).
+ * Mid-game: resign, undo, flip (icons). Once the game has ended (resignation or otherwise),
+ * those are replaced with labeled "New Bot" (back to setup) and "Rematch" (same
+ * difficulty/side, start immediately) buttons — flip has no use once play has stopped.
  */
 export function GameControls({
   gameOver,
@@ -159,25 +139,33 @@ export function GameControls({
   undoDisabled,
   onFlip,
 }: GameControlsProps) {
+  if (gameOver) {
+    return (
+      <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
+        <button
+          type="button"
+          onClick={onNewBot}
+          className="rounded-full border border-panel-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-sand"
+        >
+          New Bot
+        </button>
+        <button
+          type="button"
+          onClick={onRematch}
+          className="rounded-full bg-bronze px-3 py-1.5 text-sm font-semibold text-bronze-contrast transition-colors hover:bg-bronze-dark"
+        >
+          Rematch
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
-      {gameOver ? (
-        <>
-          <IconButton label="New bot" onClick={onNewBot}>
-            <NewGameIcon />
-          </IconButton>
-          <IconButton label="Rematch" onClick={onRematch}>
-            <RematchIcon />
-          </IconButton>
-        </>
-      ) : (
-        <>
-          <ResignControl onResign={onResign} disabled={resignDisabled} />
-          <IconButton label="Undo" onClick={onUndo} disabled={undoDisabled}>
-            <UndoIcon />
-          </IconButton>
-        </>
-      )}
+      <ResignControl onResign={onResign} disabled={resignDisabled} />
+      <IconButton label="Undo" onClick={onUndo} disabled={undoDisabled}>
+        <UndoIcon />
+      </IconButton>
       <IconButton label="Flip board" onClick={onFlip}>
         <FlipIcon />
       </IconButton>

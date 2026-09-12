@@ -175,41 +175,43 @@ export default function Home() {
         </div>
         {fen ? (
           <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-2 sm:w-[200px] sm:self-center">
-            <div className="shrink-0">
-              <StatusBanner
-                loading={!fen}
-                thinking={botThinking}
-                check={isCheck && !gameOverText}
-                status={status}
-              />
-            </div>
-            <div className="flex h-32 shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm">
-              <h2 className="mb-1 shrink-0 font-display text-sm text-foreground">Moves</h2>
-              {moves.length === 0 ? (
-                <p className="text-muted">No moves yet</p>
-              ) : (
-                <ol className="grid min-h-0 flex-1 grid-cols-[auto_1fr_1fr] content-start gap-x-2 gap-y-1 overflow-y-auto">
-                  {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
-                    <li key={i} className="contents">
-                      <span className="text-muted">{i + 1}.</span>
-                      <span>{moves[i * 2]}</span>
-                      <span>{moves[i * 2 + 1] ?? ""}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
             {playerColor ? (
-              <GameControls
-                gameOver={!!gameOverText}
-                onNewBot={handleReset}
-                onRematch={startGame}
-                onResign={handleResign}
-                resignDisabled={!!gameOverText}
-                onUndo={handleUndo}
-                undoDisabled={!canUndo}
-                onFlip={() => setBoardFlipped((f) => !f)}
-              />
+              <>
+                <div className="shrink-0">
+                  <StatusBanner
+                    loading={!fen}
+                    thinking={botThinking}
+                    check={isCheck && !gameOverText}
+                    status={status}
+                  />
+                </div>
+                <div className="flex h-24 shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm sm:h-32">
+                  <h2 className="mb-1 shrink-0 font-display text-sm text-foreground">Moves</h2>
+                  {moves.length === 0 ? (
+                    <p className="text-muted">No moves yet</p>
+                  ) : (
+                    <ol className="grid min-h-0 flex-1 grid-cols-[auto_1fr_1fr] content-start gap-x-2 gap-y-1 overflow-y-auto">
+                      {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
+                        <li key={i} className="contents">
+                          <span className="text-muted">{i + 1}.</span>
+                          <span>{moves[i * 2]}</span>
+                          <span>{moves[i * 2 + 1] ?? ""}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+                <GameControls
+                  gameOver={!!gameOverText}
+                  onNewBot={handleReset}
+                  onRematch={startGame}
+                  onResign={handleResign}
+                  resignDisabled={!!gameOverText}
+                  onUndo={handleUndo}
+                  undoDisabled={!canUndo}
+                  onFlip={() => setBoardFlipped((f) => !f)}
+                />
+              </>
             ) : (
               <GameSetup
                 difficulty={difficulty}
