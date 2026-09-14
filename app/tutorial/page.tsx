@@ -228,11 +228,11 @@ export default function TutorialPage() {
 
   return (
     <div
-      className="mx-auto flex min-h-0 w-full max-w-[760px] flex-col items-center overflow-hidden px-4 py-4"
+      className="mx-auto flex min-h-0 w-full max-w-[760px] flex-col items-center overflow-hidden px-4 py-4 sm:max-w-[calc(75dvh+216px)]"
       style={{ height: fitHeight }}
     >
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center">
-        <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col items-center gap-3">
+        <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col items-center gap-3 sm:max-w-[75dvh]">
           {phase === "intro" ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
               <div className="h-16 w-16">{PieceIcon?.({ fill: "#8b5e34", square: piece.key })}</div>

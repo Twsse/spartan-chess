@@ -94,10 +94,10 @@ export default function Home() {
       style={{ height: fitHeight }}
     >
       <div
-        className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center"
+        className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:max-w-[calc(75dvh+216px)] sm:flex-row sm:items-stretch sm:justify-center"
         style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
       >
-        <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
+        <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col sm:max-w-[75dvh]">
           {/* Sizing probe: reports the full available area to useFitSquare without taking up
               layout space itself, so the visible content below can hug the board tightly and
               be centered as a group instead of being pushed apart by leftover flex space. */}
