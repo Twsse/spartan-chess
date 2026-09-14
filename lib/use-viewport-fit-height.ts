@@ -14,10 +14,12 @@ const DESKTOP_BREAKPOINT_PX = 640;
  * without depending on layout.tsx's own height model (which other routes rely on for scrolling).
  *
  * Returns `undefined` below the desktop breakpoint so the mobile layout keeps its natural
- * (scrollable) height instead of being squeezed to fit — there isn't room on a phone for the
- * board, status, move list, and controls all at once without scrolling.
+ * (scrollable) height instead of being squeezed to fit — there isn't room on a phone for
+ * everything at once without scrolling, unless the caller opts in via `fitOnMobile` because its
+ * mobile layout has been built compact enough to actually fit (e.g. the Play page).
  */
-export function useViewportFitHeight() {
+export function useViewportFitHeight(options?: { fitOnMobile?: boolean }) {
+  const fitOnMobile = options?.fitOnMobile ?? false;
   const [height, setHeight] = useState<number>();
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function useViewportFitHeight() {
     const footer = document.querySelector("footer");
 
     const compute = () => {
-      if (window.innerWidth < DESKTOP_BREAKPOINT_PX) {
+      if (!fitOnMobile && window.innerWidth < DESKTOP_BREAKPOINT_PX) {
         setHeight(undefined);
         return;
       }
@@ -44,7 +46,7 @@ export function useViewportFitHeight() {
       window.removeEventListener("resize", compute);
       observer.disconnect();
     };
-  }, []);
+  }, [fitOnMobile]);
 
   return height;
 }
