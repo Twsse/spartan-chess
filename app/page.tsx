@@ -14,6 +14,7 @@ import { PROMOTION_PIECE_LETTERS } from "@/lib/spartan-pieces";
 import { DIFFICULTY_LABELS } from "@/lib/engine-client";
 import { useFitSquare } from "@/lib/use-fit-square";
 import { useViewportFitHeight } from "@/lib/use-viewport-fit-height";
+import { MovesPanel } from "@/components/moves-panel";
 
 const LAST_MOVE_SQUARE_STYLE = { backgroundColor: "rgba(139, 94, 52, 0.35)" };
 const SELECTED_SQUARE_STYLE = { backgroundColor: "rgba(196, 148, 68, 0.55)" };
@@ -57,7 +58,7 @@ export default function Home() {
   } = useGame();
   const [boardFlipped, setBoardFlipped] = useState(false);
   const { slotRef, size: boardSize } = useFitSquare();
-  const fitHeight = useViewportFitHeight();
+  const fitHeight = useViewportFitHeight({ fitOnMobile: true });
 
   const baseOrientation = playerColor ?? "white";
   const orientation = boardFlipped
@@ -93,10 +94,10 @@ export default function Home() {
       style={{ height: fitHeight }}
     >
       <div
-        className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center"
+        className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:max-w-[calc(75dvh+216px)] sm:flex-row sm:items-stretch sm:justify-center"
         style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
       >
-        <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
+        <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col sm:max-w-[75dvh]">
           {/* Sizing probe: reports the full available area to useFitSquare without taking up
               layout space itself, so the visible content below can hug the board tightly and
               be centered as a group instead of being pushed apart by leftover flex space. */}
@@ -185,22 +186,7 @@ export default function Home() {
                     status={status}
                   />
                 </div>
-                <div className="flex h-24 shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm sm:h-32">
-                  <h2 className="mb-1 shrink-0 font-display text-sm text-foreground">Moves</h2>
-                  {moves.length === 0 ? (
-                    <p className="text-muted">No moves yet</p>
-                  ) : (
-                    <ol className="grid min-h-0 flex-1 grid-cols-[auto_1fr_1fr] content-start gap-x-2 gap-y-1 overflow-y-auto">
-                      {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
-                        <li key={i} className="contents">
-                          <span className="text-muted">{i + 1}.</span>
-                          <span>{moves[i * 2]}</span>
-                          <span>{moves[i * 2 + 1] ?? ""}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
+                <MovesPanel moves={moves} />
                 <GameControls
                   gameOver={!!gameOverText}
                   onNewBot={handleReset}

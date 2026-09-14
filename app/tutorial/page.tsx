@@ -215,7 +215,7 @@ export default function TutorialPage() {
     : `Click the ${shortName(piece.name).toLowerCase()} to select it, then click a highlighted square to move it towards the star.`;
 
   const sidebar = (
-    <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-2 sm:w-[200px] sm:self-center">
+    <div className="flex w-full flex-col items-center gap-1 text-center">
       <h1 className="font-display text-xl text-foreground sm:text-2xl">Movement Tutorial</h1>
       {phase !== "all-done" ? (
         <p className="text-sm text-muted">
@@ -228,117 +228,24 @@ export default function TutorialPage() {
 
   return (
     <div
-      className="mx-auto flex min-h-0 w-full max-w-[760px] flex-col items-center overflow-hidden px-4 py-4"
+      className="mx-auto flex min-h-0 w-full max-w-[760px] flex-col items-center gap-3 overflow-hidden px-4 py-4 sm:max-w-[75dvh]"
       style={{ height: fitHeight }}
     >
-      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center">
-        <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col items-center gap-3">
-          {phase === "intro" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
-              <div className="h-16 w-16">{PieceIcon?.({ fill: "#8b5e34", square: piece.key })}</div>
-              <h2 className="font-display text-xl text-foreground">
-                Are you ready to learn how the {shortName(piece.name)} moves?
-              </h2>
-              <p className="text-sm leading-relaxed text-muted">{piece.movement}</p>
-              <button
-                type="button"
-                onClick={handleStart}
-                className="rounded-full border border-bronze bg-bronze px-6 py-2 text-sm font-medium text-bronze-contrast hover:opacity-90"
-              >
-                Start
-              </button>
-              <div className="flex gap-3">
-                {pieceIndex > 0 ? (
-                  <button
-                    type="button"
-                    onClick={handlePrevious}
-                    className="rounded-full border border-panel-border px-4 py-1.5 text-xs font-medium text-muted hover:bg-sand hover:text-foreground"
-                  >
-                    Previous piece
-                  </button>
-                ) : null}
-                {pieceIndex + 1 < SPARTAN_PIECES.length ? (
-                  <button
-                    type="button"
-                    onClick={handleSkip}
-                    className="rounded-full border border-panel-border px-4 py-1.5 text-xs font-medium text-muted hover:bg-sand hover:text-foreground"
-                  >
-                    Skip piece
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {phase === "playing" ? (
-            <div
-              ref={slotRef}
-              className="flex aspect-square min-h-0 w-full flex-1 items-center justify-center sm:aspect-auto"
+      <div className={`flex min-h-0 w-full flex-col items-center gap-3 ${phase === "playing" ? "flex-1" : ""}`}>
+        {phase === "intro" ? (
+          <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center sm:min-h-[50dvh]">
+            <div className="h-16 w-16">{PieceIcon?.({ fill: "#8b5e34", square: piece.key })}</div>
+            <h2 className="font-display text-xl text-foreground">
+              Are you ready to learn how the {shortName(piece.name)} moves?
+            </h2>
+            <p className="text-sm leading-relaxed text-muted">{piece.movement}</p>
+            <button
+              type="button"
+              onClick={handleStart}
+              className="rounded-full border border-bronze bg-bronze px-6 py-2 text-sm font-medium text-bronze-contrast hover:opacity-90"
             >
-              <div style={{ width: boardSize, height: boardSize }}>
-                <MiniBoard
-                  setup={setup}
-                  starSquare={starTarget}
-                  onMove={handleMove}
-                  allowPromotion={isHoplite && stars === 3}
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {phase === "piece-done" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
-              <h2 className="font-display text-xl text-foreground">
-                Well done! You&apos;ve learned how the {shortName(piece.name)} moves.
-              </h2>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={handleRedo}
-                  className="rounded-full border border-panel-border px-6 py-2 text-sm font-medium text-foreground hover:bg-sand"
-                >
-                  Redo this piece
-                </button>
-                <button
-                  type="button"
-                  onClick={handleContinue}
-                  className="rounded-full border border-bronze bg-bronze px-6 py-2 text-sm font-medium text-bronze-contrast hover:opacity-90"
-                >
-                  {pieceIndex + 1 >= SPARTAN_PIECES.length ? "Finish" : "Next piece"}
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          {phase === "all-done" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
-              <h2 className="font-display text-xl text-foreground">
-                You&apos;ve learned how every Spartan piece moves!
-              </h2>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={handleRestart}
-                  className="rounded-full border border-panel-border px-6 py-2 text-sm font-medium text-foreground hover:bg-sand"
-                >
-                  Restart
-                </button>
-                <Link
-                  href="/"
-                  className="rounded-full border border-bronze bg-bronze px-6 py-2 text-sm font-medium text-bronze-contrast hover:opacity-90"
-                >
-                  Play a game
-                </Link>
-              </div>
-            </div>
-          ) : null}
-        </div>
-        {sidebar}
-      </div>
-      {phase === "playing" ? (
-        <div className="flex w-full flex-col items-center gap-4 pt-3 sm:flex-row sm:justify-center">
-          <div className="flex w-full max-w-[560px] flex-1 flex-col items-center gap-3">
-            <p className="text-xs text-muted">{captionText}</p>
+              Start
+            </button>
             <div className="flex gap-3">
               {pieceIndex > 0 ? (
                 <button
@@ -360,7 +267,95 @@ export default function TutorialPage() {
               ) : null}
             </div>
           </div>
-          <div className="hidden shrink-0 sm:block sm:w-[200px]" aria-hidden="true" />
+        ) : null}
+
+        {phase === "playing" ? (
+          <div
+            ref={slotRef}
+            className="flex aspect-square min-h-0 w-full flex-1 items-center justify-center sm:aspect-auto"
+          >
+            <div style={{ width: boardSize, height: boardSize }}>
+              <MiniBoard
+                setup={setup}
+                starSquare={starTarget}
+                onMove={handleMove}
+                allowPromotion={isHoplite && stars === 3}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {phase === "piece-done" ? (
+          <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
+            <h2 className="font-display text-xl text-foreground">
+              Well done! You&apos;ve learned how the {shortName(piece.name)} moves.
+            </h2>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleRedo}
+                className="rounded-full border border-panel-border px-6 py-2 text-sm font-medium text-foreground hover:bg-sand"
+              >
+                Redo this piece
+              </button>
+              <button
+                type="button"
+                onClick={handleContinue}
+                className="rounded-full border border-bronze bg-bronze px-6 py-2 text-sm font-medium text-bronze-contrast hover:opacity-90"
+              >
+                {pieceIndex + 1 >= SPARTAN_PIECES.length ? "Finish" : "Next piece"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {phase === "all-done" ? (
+          <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
+            <h2 className="font-display text-xl text-foreground">
+              You&apos;ve learned how every Spartan piece moves!
+            </h2>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="rounded-full border border-panel-border px-6 py-2 text-sm font-medium text-foreground hover:bg-sand"
+              >
+                Restart
+              </button>
+              <Link
+                href="/"
+                className="rounded-full border border-bronze bg-bronze px-6 py-2 text-sm font-medium text-bronze-contrast hover:opacity-90"
+              >
+                Play a game
+              </Link>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {sidebar}
+      {phase === "playing" ? (
+        <div className="flex w-full flex-col items-center gap-3">
+          <p className="text-xs text-muted">{captionText}</p>
+          <div className="flex gap-3">
+            {pieceIndex > 0 ? (
+              <button
+                type="button"
+                onClick={handlePrevious}
+                className="rounded-full border border-panel-border px-4 py-1.5 text-xs font-medium text-muted hover:bg-sand hover:text-foreground"
+              >
+                Previous piece
+              </button>
+            ) : null}
+            {pieceIndex + 1 < SPARTAN_PIECES.length ? (
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="rounded-full border border-panel-border px-4 py-1.5 text-xs font-medium text-muted hover:bg-sand hover:text-foreground"
+              >
+                Skip piece
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>
