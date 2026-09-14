@@ -234,7 +234,7 @@ export default function TutorialPage() {
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:justify-center">
         <div className="flex min-h-0 w-full max-w-[560px] flex-1 flex-col items-center gap-3 sm:max-w-[75dvh]">
           {phase === "intro" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
+            <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
               <div className="h-16 w-16">{PieceIcon?.({ fill: "#8b5e34", square: piece.key })}</div>
               <h2 className="font-display text-xl text-foreground">
                 Are you ready to learn how the {shortName(piece.name)} moves?
@@ -287,7 +287,7 @@ export default function TutorialPage() {
           ) : null}
 
           {phase === "piece-done" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
+            <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
               <h2 className="font-display text-xl text-foreground">
                 Well done! You&apos;ve learned how the {shortName(piece.name)} moves.
               </h2>
@@ -311,7 +311,7 @@ export default function TutorialPage() {
           ) : null}
 
           {phase === "all-done" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
+            <div className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border border-panel-border bg-panel p-6 text-center">
               <h2 className="font-display text-xl text-foreground">
                 You&apos;ve learned how every Spartan piece moves!
               </h2>
