@@ -25,7 +25,7 @@ export function MovesPanel({ moves }: MovesPanelProps) {
   }));
 
   return (
-    <div className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm sm:h-56">
+    <div className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm sm:h-[45dvh]">
       <h2 className="hidden shrink-0 font-display text-sm text-foreground sm:mb-1 sm:block">Moves</h2>
       {moves.length === 0 ? (
         <p className="text-muted">No moves yet</p>
