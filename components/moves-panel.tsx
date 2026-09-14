@@ -26,7 +26,7 @@ export function MovesPanel({ moves }: MovesPanelProps) {
 
   return (
     <div className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-panel-border bg-panel p-2 text-sm sm:h-56">
-      <h2 className="mb-1 shrink-0 font-display text-sm text-foreground">Moves</h2>
+      <h2 className="hidden shrink-0 font-display text-sm text-foreground sm:mb-1 sm:block">Moves</h2>
       {moves.length === 0 ? (
         <p className="text-muted">No moves yet</p>
       ) : (
@@ -43,7 +43,8 @@ export function MovesPanel({ moves }: MovesPanelProps) {
             <div ref={stripRef} className="scrollbar-none flex flex-1 gap-3 overflow-x-auto whitespace-nowrap">
               {pairs.map((p) => (
                 <span key={p.n} className="shrink-0">
-                  <span className="text-muted">{p.n}.</span> {p.white} {p.black ?? ""}
+                  <span className="text-muted">{p.n}.</span> {p.white}
+                  {p.black ? `-${p.black}` : ""}
                 </span>
               ))}
             </div>
