@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PieceGuideGrid } from "@/components/piece-guide-grid";
 
 export const metadata: Metadata = {
@@ -24,12 +25,12 @@ export default function PiecesPage() {
         <p className="text-sm text-foreground">
           Want to practice how each piece moves, one at a time?
         </p>
-        <a
+        <Link
           href="/tutorial"
           className="rounded-full bg-bronze px-4 py-1.5 text-sm font-medium text-bronze-contrast transition-colors hover:bg-bronze/90"
         >
           Try the interactive tutorial
-        </a>
+        </Link>
       </div>
 
       <p className="text-xs text-muted">
@@ -41,9 +42,9 @@ export default function PiecesPage() {
 
       <p className="text-xs text-muted">
         Full rules, army composition, and win conditions are on the{" "}
-        <a href="/rules" className="underline hover:text-bronze">
+        <Link href="/rules" className="underline hover:text-bronze">
           Rules
-        </a>{" "}
+        </Link>{" "}
         page.
       </p>
     </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "About — Spartan Chess",
@@ -116,9 +117,9 @@ export default function AboutPage() {
       <p className="text-xs text-muted">
         More from the creator — Spartan quotes and a look at how Sparta was actually governed —
         is on the{" "}
-        <a href="/history" className="underline hover:text-bronze">
+        <Link href="/history" className="underline hover:text-bronze">
           History
-        </a>{" "}
+        </Link>{" "}
         page.
       </p>
     </div>
