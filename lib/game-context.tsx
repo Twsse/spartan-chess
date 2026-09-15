@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import type { PieceDropHandlerArgs, PieceHandlerArgs, SquareHandlerArgs } from "react-chessboard";
 import type { Board, FairyStockfish } from "ffish-es6";
 import { loadFfish } from "@/lib/ffish-client";
@@ -44,6 +45,8 @@ function describeGameOver(board: Board): string {
 interface GameContextValue {
   fen: string | null;
   status: string;
+  /** Set when the ffish/engine WASM failed to load; the board never becomes playable. */
+  engineError: string | null;
   playerColor: PlayerColor | null;
   botThinking: boolean;
   difficulty: DifficultyLevel;
@@ -81,6 +84,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const engineRef = useRef<Engine | null>(null);
   const [fen, setFen] = useState<string | null>(null);
   const [status, setStatus] = useState("Loading engine...");
+  const [engineError, setEngineError] = useState<string | null>(null);
   const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
   const [botThinking, setBotThinking] = useState(false);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>("medium");
@@ -148,22 +152,41 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setUciMoves((prev) => [...prev, uciMove]);
   }, []);
 
+  // The ffish WASM download and the Stockfish Web Worker are only needed on the Play page —
+  // don't pay that cost just to render About/Rules/Tutorial/etc. `shouldInit` latches true the
+  // first time the user reaches "/" and then stays true, so this only ever boots once per
+  // session (GameProvider itself never unmounts — it's mounted once in the root layout so game
+  // state survives navigating away and back).
+  const pathname = usePathname();
+  const [shouldInit, setShouldInit] = useState(pathname === "/");
+  // Adjusting state during render (rather than in an effect) is the React-sanctioned way to
+  // latch this the instant "/" is reached, without an extra render/effect round-trip — safe
+  // from a re-render loop because the condition can only ever flip false -> true once.
+  if (!shouldInit && pathname === "/") {
+    setShouldInit(true);
+  }
+
   useEffect(() => {
+    if (!shouldInit) return;
     let cancelled = false;
-    loadFfish().then((ffish) => {
-      if (cancelled) return;
-      ffishRef.current = ffish;
-      const board = new ffish.Board(VARIANT);
-      boardRef.current = board;
-      setFen(board.fen());
-      refreshStatus(board);
-    });
+    loadFfish()
+      .then((ffish) => {
+        if (cancelled) return;
+        ffishRef.current = ffish;
+        const board = new ffish.Board(VARIANT);
+        boardRef.current = board;
+        setFen(board.fen());
+        refreshStatus(board);
+      })
+      .catch(() => {
+        if (!cancelled) setEngineError("Couldn't load the chess engine. Please reload the page.");
+      });
     engineRef.current = new Engine();
     return () => {
       cancelled = true;
       engineRef.current?.terminate();
     };
-  }, [refreshStatus]);
+  }, [shouldInit, refreshStatus]);
 
   const triggerBotMove = useCallback(
     async (board: Board, color: PlayerColor) => {
@@ -180,6 +203,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         board.push(move);
         setFen(board.fen());
         refreshStatus(board);
+      } catch {
+        if (boardRef.current === board) {
+          setStatus("The bot ran into a problem and couldn't move. Try Undo or start a new game.");
+        }
       } finally {
         setBotThinking(false);
       }
@@ -398,6 +425,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       value={{
         fen,
         status: resignedText ?? status,
+        engineError,
         playerColor,
         botThinking,
         difficulty,

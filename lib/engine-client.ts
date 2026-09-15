@@ -2,6 +2,27 @@
 
 const VARIANT = "spartan";
 
+/** Ceiling on the uci/isready handshake and on waiting for a move — the worker can hang with
+ * no error event at all (e.g. SharedArrayBuffer unavailable because COOP/COEP headers are
+ * missing), so a plain rejected promise from a worker error isn't enough on its own. */
+const ENGINE_TIMEOUT_MS = 15000;
+
+function withTimeout<T>(promise: Promise<T>, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ENGINE_TIMEOUT_MS);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 export type EngineDifficulty = {
   /** Fairy-Stockfish `Skill Level` option (0-20, only used when strength is not limited by Elo). */
   skillLevel?: number;
@@ -36,11 +57,13 @@ export class Engine {
   private worker: Worker | null = null;
   private ready: Promise<void> | null = null;
   private pendingBestMove: ((move: string) => void) | null = null;
+  private pendingBestMoveError: ((err: Error) => void) | null = null;
 
   private ensureWorker(): Worker {
     if (!this.worker) {
       this.worker = new Worker("/engine/uci-worker.js");
       this.worker.onmessage = (e: MessageEvent<string>) => this.handleLine(e.data);
+      this.worker.onerror = () => this.handleWorkerError(new Error("Chess engine failed to load"));
     }
     return this.worker;
   }
@@ -50,18 +73,29 @@ export class Engine {
       const move = line.split(" ")[1];
       this.pendingBestMove?.(move);
       this.pendingBestMove = null;
+      this.pendingBestMoveError = null;
     }
+  }
+
+  private handleWorkerError(err: Error) {
+    this.pendingBestMoveError?.(err);
+    this.pendingBestMove = null;
+    this.pendingBestMoveError = null;
   }
 
   private send(command: string) {
     this.ensureWorker().postMessage(command);
   }
 
-  /** Boots the worker and runs the uci/isready handshake. Safe to call multiple times. */
+  /** Boots the worker and runs the uci/isready handshake. Safe to call multiple times.
+   * Rejects (after ENGINE_TIMEOUT_MS) instead of hanging forever if the worker never responds. */
   init(): Promise<void> {
     if (!this.ready) {
-      this.ready = new Promise((resolve) => {
+      const handshake = new Promise<void>((resolve, reject) => {
         const worker = this.ensureWorker();
+        worker.addEventListener("error", () => reject(new Error("Chess engine failed to load")), {
+          once: true,
+        });
         const onReady = (e: MessageEvent<string>) => {
           if (e.data !== "__ready__") return;
           worker.removeEventListener("message", onReady);
@@ -75,6 +109,11 @@ export class Engine {
           this.send("uci");
         };
         worker.addEventListener("message", onReady);
+      });
+      this.ready = withTimeout(handshake, "Chess engine timed out while starting up");
+      // Allow a fresh init() attempt after a failure instead of caching the rejection forever.
+      this.ready.catch(() => {
+        this.ready = null;
       });
     }
     return this.ready;
@@ -90,16 +129,18 @@ export class Engine {
     }
   }
 
-  /** Sets the position from a FEN and returns the engine's chosen move in UCI notation (e.g. "e2e4"). */
+  /** Sets the position from a FEN and returns the engine's chosen move in UCI notation (e.g.
+   * "e2e4"). Rejects instead of hanging forever if the engine never replies. */
   async bestMove(fen: string, difficulty: EngineDifficulty): Promise<string> {
     await this.init();
     this.applyDifficulty(difficulty);
     this.send(`position fen ${fen}`);
-    const movePromise = new Promise<string>((resolve) => {
+    const movePromise = new Promise<string>((resolve, reject) => {
       this.pendingBestMove = resolve;
+      this.pendingBestMoveError = reject;
     });
     this.send(`go movetime ${difficulty.movetimeMs}`);
-    return movePromise;
+    return withTimeout(movePromise, "Chess engine timed out while thinking");
   }
 
   terminate() {
@@ -107,5 +148,6 @@ export class Engine {
     this.worker = null;
     this.ready = null;
     this.pendingBestMove = null;
+    this.pendingBestMoveError = null;
   }
 }

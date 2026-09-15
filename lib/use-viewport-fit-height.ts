@@ -8,10 +8,10 @@ import { useEffect, useState } from "react";
 const DESKTOP_BREAKPOINT_PX = 640;
 
 /**
- * Viewport height minus the site header/footer, in px — measured directly rather than via a
+ * Viewport height minus the site header, in px — measured directly rather than via a
  * CSS percentage chain, since the body/main here are normal (scrollable) flow, not a fixed-height
- * flex chain. Lets a page size itself to exactly fill the space between header and footer
- * without depending on layout.tsx's own height model (which other routes rely on for scrolling).
+ * flex chain. Lets a page size itself to exactly fill the space below the header without
+ * depending on layout.tsx's own height model (which other routes rely on for scrolling).
  *
  * Returns `undefined` below the desktop breakpoint so the mobile layout keeps its natural
  * (scrollable) height instead of being squeezed to fit — there isn't room on a phone for
@@ -24,15 +24,13 @@ export function useViewportFitHeight(options?: { fitOnMobile?: boolean }) {
 
   useEffect(() => {
     const header = document.querySelector("header");
-    const footer = document.querySelector("footer");
 
     const compute = () => {
       if (!fitOnMobile && window.innerWidth < DESKTOP_BREAKPOINT_PX) {
         setHeight(undefined);
         return;
       }
-      const chrome = (header?.offsetHeight ?? 0) + (footer?.offsetHeight ?? 0);
-      setHeight(window.innerHeight - chrome);
+      setHeight(window.innerHeight - (header?.offsetHeight ?? 0));
     };
 
     compute();
@@ -40,7 +38,6 @@ export function useViewportFitHeight(options?: { fitOnMobile?: boolean }) {
 
     const observer = new ResizeObserver(compute);
     if (header) observer.observe(header);
-    if (footer) observer.observe(footer);
 
     return () => {
       window.removeEventListener("resize", compute);

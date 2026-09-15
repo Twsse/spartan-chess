@@ -29,6 +29,7 @@ export default function Home() {
   const {
     fen,
     status,
+    engineError,
     playerColor,
     botThinking,
     difficulty,
@@ -93,10 +94,7 @@ export default function Home() {
       className="flex min-h-0 flex-col items-center gap-2 overflow-hidden px-3 py-3 sm:px-4 sm:py-4"
       style={{ height: fitHeight }}
     >
-      <div
-        className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:max-w-[calc(75dvh+216px)] sm:flex-row sm:items-stretch sm:justify-center"
-        style={{ "--board-size": `${boardSize}px` } as React.CSSProperties}
-      >
+      <div className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:max-w-[calc(75dvh+216px)] sm:flex-row sm:items-stretch sm:justify-center">
         <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col sm:max-w-[75dvh]">
           {/* Sizing probe: reports the full available area to useFitSquare without taking up
               layout space itself, so the visible content below can hug the board tightly and
@@ -159,10 +157,12 @@ export default function Home() {
               </div>
             ) : (
               <div
-                className="flex animate-pulse items-center justify-center rounded-lg border border-panel-border bg-panel text-muted"
+                className={`flex items-center justify-center rounded-lg border border-panel-border bg-panel p-4 text-center text-muted ${
+                  engineError ? "" : "animate-pulse"
+                }`}
                 style={{ width: boardSize, height: boardSize }}
               >
-                Initializing engine…
+                {engineError ?? "Initializing engine…"}
               </div>
             )}
             <div style={{ width: boardSize }}>

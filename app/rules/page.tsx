@@ -1,41 +1,10 @@
 import type { Metadata } from "next";
+import { SPARTAN_PIECES, shortName } from "@/lib/spartan-pieces";
 
 export const metadata: Metadata = {
   title: "Rules — Spartan Chess",
   description: "How to play Spartan chess: army composition, piece movement, and win conditions.",
 };
-
-const PIECES = [
-  {
-    name: "King",
-    detail:
-      "Moves exactly like the orthodox chess king, one square in any direction. Spartans have two.",
-  },
-  {
-    name: "Hoplite",
-    detail:
-      "The Spartan pawn. Moves diagonally forward (one or two squares on its first move, jumping over any piece in between) but captures orthogonally forward — the reverse of an orthodox pawn.",
-  },
-  {
-    name: "General",
-    detail:
-      "Moves as a rook combined with a king: any number of squares orthogonally, or one square diagonally.",
-  },
-  {
-    name: "Warlord",
-    detail:
-      "Moves as a bishop combined with a knight: any number of squares diagonally, or a knight-style leap in a 2×1 rectangle.",
-  },
-  {
-    name: "Captain",
-    detail: "Moves one or two squares in any direction orthogonally, jumping over pieces if needed.",
-  },
-  {
-    name: "Lieutenant",
-    detail:
-      "Moves one or two squares in any direction diagonally, or one square sideways (without capturing), jumping over pieces if needed.",
-  },
-];
 
 export default function RulesPage() {
   return (
@@ -63,10 +32,10 @@ export default function RulesPage() {
       <section className="flex flex-col gap-3 rounded-lg border border-panel-border bg-panel p-5">
         <h2 className="font-display text-lg text-foreground">How the pieces move</h2>
         <dl className="flex flex-col divide-y divide-panel-border">
-          {PIECES.map((piece) => (
-            <div key={piece.name} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[140px_1fr] sm:gap-4">
-              <dt className="font-semibold text-foreground">{piece.name}</dt>
-              <dd className="text-sm leading-relaxed text-muted">{piece.detail}</dd>
+          {SPARTAN_PIECES.map((piece) => (
+            <div key={piece.key} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[140px_1fr] sm:gap-4">
+              <dt className="font-semibold text-foreground">{shortName(piece.name)}</dt>
+              <dd className="text-sm leading-relaxed text-muted">{piece.movement}</dd>
             </div>
           ))}
         </dl>

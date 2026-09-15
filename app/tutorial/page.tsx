@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { MiniBoard } from "@/components/mini-board";
 import { boardPieces } from "@/components/spartan-pieces";
 import type { MiniBoardSetup } from "@/lib/mini-board";
-import { SPARTAN_PIECES } from "@/lib/spartan-pieces";
+import { SPARTAN_PIECES, shortName } from "@/lib/spartan-pieces";
 import { useFitSquare } from "@/lib/use-fit-square";
 import { useViewportFitHeight } from "@/lib/use-viewport-fit-height";
 
@@ -57,11 +57,6 @@ const HOPLITE_REQUIRED_STARS = 4;
  * remounting the board for the next round, so a completing (or reset-triggering) move's own
  * animation gets to finish playing instead of being cut off mid-flight. */
 const HOPLITE_ANIMATION_MS = 320;
-
-/** "King x 2" -> "King", for use in a sentence. */
-function shortName(name: string): string {
-  return name.replace(/\s*x\s*\d+$/i, "");
-}
 
 /** Whether the hoplite could still reach `to` from `from` via pure diagonal-forward moves
  * (it never moves backward, so once a move makes a target's rank or file unreachable, it's
@@ -210,9 +205,16 @@ export default function TutorialPage() {
     return "Walk to a star and promote your hoplite.";
   };
 
-  const captionText = isHoplite
-    ? hopliteCaption()
-    : `Click the ${shortName(piece.name).toLowerCase()} to select it, then click a highlighted square to move it towards the star.`;
+  // The hoplite's round-specific hints matter more than its general movement description
+  // (already shown on the intro screen and restated on the Pieces page), so it keeps its own
+  // captions here; every other piece just restates its movement, same wording as the Pieces tab.
+  const captionText = isHoplite ? (
+    hopliteCaption()
+  ) : (
+    <>
+      <strong>Movement:</strong> {piece.movement}
+    </>
+  );
 
   const sidebar = (
     <div className="flex w-full flex-col items-center gap-1 text-center">
@@ -335,7 +337,9 @@ export default function TutorialPage() {
       {sidebar}
       {phase === "playing" ? (
         <div className="flex w-full flex-col items-center gap-3">
-          <p className="text-xs text-muted">{captionText}</p>
+          <p className="max-w-md rounded-lg border border-bronze/40 bg-panel px-4 py-2 text-center text-sm font-medium text-foreground">
+            {captionText}
+          </p>
           <div className="flex gap-3">
             {pieceIndex > 0 ? (
               <button

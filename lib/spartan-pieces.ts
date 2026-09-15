@@ -24,6 +24,11 @@ export type SpartanPieceInfo = {
   value: string;
 };
 
+/** "King x 2" -> "King", for use in a sentence. */
+export function shortName(name: string): string {
+  return name.replace(/\s*x\s*\d+$/i, "");
+}
+
 export const SPARTAN_PIECES: SpartanPieceInfo[] = [
   {
     key: "bK",
