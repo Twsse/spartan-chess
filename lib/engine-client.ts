@@ -103,6 +103,10 @@ export class Engine {
             if (e2.data.trim() !== "uciok") return;
             worker.removeEventListener("message", onUciOk);
             this.send(`setoption name UCI_Variant value ${VARIANT}`);
+            // Multi-threaded search buys negligible strength at these short movetimes but adds
+            // extra pthread workers/lock contention — fewer threads means a smaller window for
+            // a backgrounded tab's thread throttling to deadlock the search.
+            this.send("setoption name Threads value 1");
             resolve();
           };
           worker.addEventListener("message", onUciOk);
@@ -141,6 +145,16 @@ export class Engine {
     });
     this.send(`go movetime ${difficulty.movetimeMs}`);
     return withTimeout(movePromise, "Chess engine timed out while thinking");
+  }
+
+  /** Cuts a search short (the engine replies with its best move so far, resolving the pending
+   * bestMove() promise as normal). Call this as soon as the tab is backgrounded — see the
+   * visibilitychange handler in game-context.tsx for why: this engine is pthread/SharedArrayBuffer-
+   * based, and a background tab's worker threads can get throttled or suspended by the browser
+   * mid-search, mid-lock. The shorter the window a search is left running while hidden, the less
+   * chance of that suspension landing inside a critical section and deadlocking the whole tab. */
+  stop() {
+    if (this.pendingBestMove) this.send("stop");
   }
 
   terminate() {

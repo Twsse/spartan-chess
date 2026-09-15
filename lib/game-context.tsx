@@ -188,6 +188,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     };
   }, [shouldInit, refreshStatus]);
 
+  // This engine is pthread/SharedArrayBuffer-based (see CLAUDE.md) — a background tab's worker
+  // threads can get throttled or suspended by the browser mid-search, and if that suspension
+  // lands mid-lock it can deadlock the whole tab, requiring a hard reload (confirmed much more
+  // reproducible on Windows Chrome than macOS Chrome). Cutting the search short the instant the
+  // tab is hidden minimizes how long it's left running while backgrounded, shrinking that window.
+  useEffect(() => {
+    if (!shouldInit) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") engineRef.current?.stop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [shouldInit]);
+
   const triggerBotMove = useCallback(
     async (board: Board, color: PlayerColor) => {
       const engine = engineRef.current;
