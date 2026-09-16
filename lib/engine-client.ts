@@ -134,8 +134,13 @@ export class Engine {
   }
 
   /** Sets the position from a FEN and returns the engine's chosen move in UCI notation (e.g.
-   * "e2e4"). Rejects instead of hanging forever if the engine never replies. */
+   * "e2e4"). Rejects instead of hanging forever if the engine never replies.
+   * Only one search may be active on a given Engine instance at a time — callers must await
+   * (or cancel via terminate()) a prior bestMove() before starting another. */
   async bestMove(fen: string, difficulty: EngineDifficulty): Promise<string> {
+    if (this.pendingBestMove) {
+      throw new Error("Engine.bestMove() called while a search is already in progress");
+    }
     await this.init();
     this.applyDifficulty(difficulty);
     this.send(`position fen ${fen}`);
@@ -157,10 +162,16 @@ export class Engine {
     if (this.pendingBestMove) this.send("stop");
   }
 
+  /** Hard-kills the worker (and with it, the pthread pool the wasm engine spun up) regardless of
+   * whatever internal state it's in — unlike stop(), which just posts a "stop" UCI command and
+   * relies on the worker's message loop still being responsive to answer it. Immediately rejects
+   * any in-flight bestMove() instead of leaving it to the ENGINE_TIMEOUT_MS timeout, so callers
+   * find out right away that their search was cancelled. */
   terminate() {
     this.worker?.terminate();
     this.worker = null;
     this.ready = null;
+    this.pendingBestMoveError?.(new Error("Chess engine was terminated"));
     this.pendingBestMove = null;
     this.pendingBestMoveError = null;
   }
