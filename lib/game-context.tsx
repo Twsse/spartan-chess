@@ -98,6 +98,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const resignedRef = useRef(false);
+  // Bumped by resetEngine() (called on every new/reset game, and when navigating away mid-search)
+  // so a triggerBotMove() call in flight against a now-abandoned Engine instance can recognize
+  // its result is stale and skip applying it or touching botThinking, instead of racing whichever
+  // search actually replaced it.
+  const searchGenerationRef = useRef(0);
   const playerColorRef = useRef<PlayerColor | null>(null);
   useEffect(() => {
     playerColorRef.current = playerColor;
@@ -209,20 +214,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const botIsWhite = color === "black";
       if (board.turn() !== botIsWhite) return;
 
+      const generation = searchGenerationRef.current;
       setBotThinking(true);
       try {
         const move = await engine.bestMove(board.fen(), DIFFICULTY_PRESETS[difficulty]);
+        if (searchGenerationRef.current !== generation) return;
         if (boardRef.current !== board || board.isGameOver() || resignedRef.current) return;
         recordMove(board, move);
         board.push(move);
         setFen(board.fen());
         refreshStatus(board);
       } catch {
+        // A generation mismatch means this search was cancelled (e.g. by navigating away) rather
+        // than genuinely failing — nothing to report, the search that superseded it owns the UI now.
+        if (searchGenerationRef.current !== generation) return;
         if (boardRef.current === board) {
           setStatus("The bot ran into a problem and couldn't move. Try Undo or start a new game.");
         }
       } finally {
-        setBotThinking(false);
+        if (searchGenerationRef.current === generation) setBotThinking(false);
       }
     },
     [refreshStatus, recordMove, difficulty],
@@ -361,9 +371,35 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const resetEngine = useCallback(() => {
+    searchGenerationRef.current += 1;
     engineRef.current?.terminate();
     engineRef.current = new Engine();
   }, []);
+
+  // Cancel any active search the instant the user leaves Play, and resume it on return.
+  // The engine is a pthread/SharedArrayBuffer-based wasm build (see CLAUDE.md) — leaving a search
+  // running unattended through a route change's heavy React commit is the same class of risk the
+  // visibilitychange handler above guards against for tab-backgrounding, and has been reproduced
+  // as a full renderer hang on Windows Chrome. stop() alone can't be trusted to recover a wedged
+  // worker (it depends on the same message loop that might be the thing that's stuck), so this
+  // hard-terminates and replaces the worker via resetEngine() rather than trying to nurse it back.
+  // Only acts when a search is actually in flight (botThinking) — an idle, already-initialized
+  // engine isn't at risk and doesn't need re-warming on every navigation.
+  const prevPathnameRef = useRef(pathname);
+  useEffect(() => {
+    if (!shouldInit) return;
+    const prevPathname = prevPathnameRef.current;
+    prevPathnameRef.current = pathname;
+    if (prevPathname === pathname) return;
+
+    if (pathname !== "/") {
+      if (botThinking) resetEngine();
+      return;
+    }
+
+    const board = boardRef.current;
+    if (board && playerColor) void triggerBotMove(board, playerColor);
+  }, [pathname, shouldInit, botThinking, playerColor, resetEngine, triggerBotMove]);
 
   const startGame = useCallback(() => {
     const board = boardRef.current;
