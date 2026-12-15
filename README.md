@@ -34,4 +34,4 @@ Open http://localhost:3000. Note: the chess engine needs a secure context (HTTPS
 
 ## License
 
-The app code here is MIT-licensed. The chess engines it talks to (`ffish-es6`, Fairy-Stockfish) are GPL-3.0 and run as separate processes, not linked into this code — see `CLAUDE.md` for the full reasoning. The Spartan piece artwork is used with permission from the artist.
+The app code here is MIT-licensed. The chess engines it talks to (`ffish-es6`, Fairy-Stockfish) are GPL-3.0 and run as separate processes, not linked into this code, communicating only over the UCI text protocol (the same pattern lichess uses). The Spartan piece artwork is used with permission from the artist.
