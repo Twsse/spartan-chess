@@ -82,7 +82,7 @@ export function GameControls({
 }: GameControlsProps) {
   if (gameOver) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
+      <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-1.5 sm:p-2.5">
         <button type="button" onClick={onNewBot} className={NEUTRAL_BUTTON}>
           New Bot
         </button>
@@ -98,7 +98,7 @@ export function GameControls({
   }
 
   return (
-    <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-2.5">
+    <div className="flex items-center justify-center gap-2 rounded-lg border border-panel-border bg-panel p-1.5 sm:p-2.5">
       <ResignControl onResign={onResign} disabled={resignDisabled} />
       <button type="button" onClick={onUndo} disabled={undoDisabled} className={NEUTRAL_BUTTON}>
         Undo

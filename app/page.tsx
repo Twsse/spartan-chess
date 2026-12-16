@@ -24,6 +24,11 @@ const MOVE_TARGET_STYLE = {
 const CAPTURE_TARGET_STYLE = {
   boxShadow: "inset 0 0 0 4px rgba(40, 30, 20, 0.45)",
 };
+/** Vertical space the two MaterialIndicator strips take around the board: 2 × h-5 (20px) + 2 × gap-1 (4px). */
+const INDICATOR_STRIPS_HEIGHT = 48;
+/** react-chessboard's default coordinate font size, kept as-is on large (desktop) boards. */
+const NOTATION_FONT_MAX = 13;
+const NOTATION_FONT_MIN = 10;
 
 export default function Home() {
   const {
@@ -58,7 +63,7 @@ export default function Home() {
     handleUndo,
   } = useGame();
   const [boardFlipped, setBoardFlipped] = useState(false);
-  const { slotRef, size: boardSize } = useFitSquare();
+  const { slotRef, size: boardSize } = useFitSquare(160, INDICATOR_STRIPS_HEIGHT);
   const fitHeight = useViewportFitHeight({ fitOnMobile: true });
 
   const baseOrientation = playerColor ?? "white";
@@ -86,15 +91,29 @@ export default function Home() {
   const topColor = orientation === "white" ? "black" : "white";
   const bottomColor = orientation;
   const botName = `${DIFFICULTY_LABELS[difficulty]} Bot`;
+  // Coordinate labels shrink with the board (~3% of its width) so they stay proportionate on
+  // phones; large boards keep the library's defaults. Small boards also tuck the labels tighter
+  // into their corners: letters bottom-right, numbers top-left.
+  const notationFontSize = Math.min(
+    NOTATION_FONT_MAX,
+    Math.max(NOTATION_FONT_MIN, Math.round(boardSize * 0.03)),
+  );
+  const compactNotation = notationFontSize < NOTATION_FONT_MAX;
+  const alphaNotationStyle: React.CSSProperties = compactNotation
+    ? { fontSize: notationFontSize, bottom: 0, right: 2 }
+    : {};
+  const numericNotationStyle: React.CSSProperties = compactNotation
+    ? { fontSize: notationFontSize, top: 0, left: 1 }
+    : {};
   const nameFor = (color: "white" | "black") =>
     playerColor ? (color === playerColor ? "You" : botName) : undefined;
 
   return (
     <div
-      className="flex min-h-0 flex-col items-center gap-2 overflow-hidden px-3 py-3 sm:px-4 sm:py-4"
+      className="flex min-h-0 flex-col items-center gap-2 overflow-hidden px-1 py-2 sm:px-4 sm:py-4"
       style={{ height: fitHeight }}
     >
-      <div className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-4 sm:max-w-[calc(75dvh+216px)] sm:flex-row sm:items-stretch sm:justify-center">
+      <div className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col items-center gap-3 sm:max-w-[calc(75dvh+216px)] sm:flex-row sm:gap-4 sm:items-stretch sm:justify-center">
         <div className="relative flex min-h-0 w-full max-w-[560px] flex-1 flex-col sm:max-w-[75dvh]">
           {/* Sizing probe: reports the full available area to useFitSquare without taking up
               layout space itself, so the visible content below can hug the board tightly and
@@ -124,6 +143,8 @@ export default function Home() {
                     lightSquareStyle: { backgroundColor: "#e8dfcf" },
                     darkSquareStyle: { backgroundColor: "#a9713f" },
                     squareStyles,
+                    alphaNotationStyle,
+                    numericNotationStyle,
                   }}
                 />
                 {pendingPromotion ? (
@@ -175,7 +196,7 @@ export default function Home() {
           </div>
         </div>
         {fen ? (
-          <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-2 sm:w-[200px] sm:self-center">
+          <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-1.5 sm:w-[200px] sm:gap-2 sm:self-center">
             {playerColor ? (
               <>
                 <div className="shrink-0">
